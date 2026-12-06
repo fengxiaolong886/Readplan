@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>书脉 · 一次精读</title><style>
+:root{color-scheme:light;--ink:#152b36;--accent:#176d63;--line:#c8d8d7;background:#f4f8f6;color:var(--ink);font:17px/1.65 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main{margin:0 auto;max-width:50rem;padding:clamp(2rem,8vw,5rem) 1.25rem}h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;margin:0 0 1rem}h2{line-height:1.2;margin-top:0}section,article{padding:1.4rem;border:1px solid var(--line);border-radius:.65rem;background:white;margin:1.15rem 0}button,select,textarea{font:inherit}button,select{padding:.4rem .7rem;border:1px solid var(--accent);border-radius:.28rem;background:white;color:var(--ink)}button{cursor:pointer}button:hover{background:#e4f1eb}a{color:var(--accent)}textarea{width:100%;min-height:6rem;padding:.55rem;border:1px solid var(--line);border-radius:.3rem}canvas{width:100%;height:auto}footer{margin-top:2rem}label{display:block;margin:.5rem 0}dl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}dd{margin:0;font-weight:650}[hidden]{display:none!important}
+</style></head><body><main><h1>书脉 · 一次精读</h1><p>自写样章演示。读一段、检查理解，再用自己的话记录要点。</p>
+<article><h2>给旧地图画一个新标记</h2><p>小林整理祖父的地图时，发现有一座桥被墨水划掉了。他原以为那是一处错误，到了河边才知道，桥在多年前被洪水冲走。祖父划去的是走法，留下的却是渡河这个问题。</p><p>地图交到一个新读者手里，标记的意义也发生了变化。小林在原来的黑线旁画了一条虚线，并写下今天能过河的位置。两个人没有一起旅行，但在同一张纸上各自留下了判断的证据。</p></article>
+<section><h2>检查理解</h2><details><summary>为什么划掉的桥仍然值得保留？</summary><p>它让读者看见过去为什么改变路线。虚线则把后来找到的走法与原来的证据联系起来。</p></details><label for="note">用自己的话写下一条笔记</label><textarea id="note"></textarea><button id="save">保存到本浏览器</button> <output id="state" aria-live="polite"></output></section><footer><a href="https://github.com/fengxiaolong886/Readplan">项目源码与使用说明</a></footer></main><script>
+const note = document.querySelector('#note');
+const state = document.querySelector('#state');
+const key = 'readplan.demo.note.v1';
+try { note.value = localStorage.getItem(key) ?? ''; } catch {}
+document.querySelector('#save').addEventListener('click', () => {
+  try { localStorage.setItem(key, note.value); state.textContent = '已保存'; }
+  catch { state.textContent = '浏览器未允许保存'; }
+});
+</script></body></html>
