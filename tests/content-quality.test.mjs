@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {validateChapterPackage} from '../tools/validate-content.mjs';
+import {chapterContent} from '../dist/chapter-content.js';
+const pack=JSON.parse(await readFile(new URL('../content/chapters/china-spirit/01.json',import.meta.url),'utf8'));
+const source=JSON.parse(await readFile(new URL('../data/中国文化的精神/book.json',import.meta.url),'utf8'));
+assert.deepEqual(validateChapterPackage(pack,source),[]);
+assert.deepEqual(chapterContent,pack,'Runtime data must be generated from canonical package');
+function rejects(mutator,part){const copy=structuredClone(pack);mutator(copy);const errors=validateChapterPackage(copy,source);assert.ok(errors.some(e=>e.includes(part)),errors.join('\n'));}
+rejects(p=>delete p.learning.core,'core');
+rejects(p=>p.source.sha256='0'.repeat(64),'fingerprint');
+rejects(p=>p.analysis.nodes[0].evidence[0].quote='原文绝对没有的测试句','quote');
+rejects(p=>p.learning.bridges[0].refs=['missing-block'],'missing-block');
+rejects(p=>p.learning.deepReads[2].stages[0].marker.x=1.5,'marker');
+rejects(p=>delete p.learning.deepReads[2].stages[0].marker,'marker');
+rejects(p=>delete p.learning.deepReads[1].stages[0].token,'token');
+rejects(p=>p.learning.deepReads[1].verse='并不在原文中的诗句','verse');
+rejects(p=>p.analysis.edges[0].to='not-a-node','edge');
+rejects(p=>p.production.status='human_reviewed','human review');
+rejects(p=>p.learning.checkpoints=[],'checkpoints');
+rejects(p=>p.analysis.guides['c1-root'].paragraphs[0].blocks=[],'guide');
+rejects(p=>p.analysis.guides['c1-farm'].coveredNodes=['not-a-node'],'covered node');
+const adaptive=structuredClone(pack);adaptive.schemaVersion='1.1.0';delete adaptive.learning.studyRoute;for(const field of ['concepts','bridges','deepReads','checkpoints'])adaptive.learning[field]=[];
+adaptive.production.adaptationNotes='这是对可选内容数量的结构测试；实际制作需解释本章为什么不需要额外例子或自检。';
+assert.deepEqual(validateChapterPackage(adaptive,source),[],'No universal number of examples, concepts or checkpoints');
+console.log('PASS: valid chapter accepted; missing teaching fields, false provenance, bad quotes/edges/markers and fabricated review rejected');

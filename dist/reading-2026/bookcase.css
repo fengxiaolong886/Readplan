@@ -1,0 +1,83 @@
+main:has(#shelf:not([hidden])) {
+  width: min(100% - 2.5rem, 74rem);
+  padding-block-start: clamp(1.4rem, 4vw, 2.5rem);
+}
+#shelf h1 { font-size: clamp(1.8rem, 4vw, 2.55rem); margin: 0; }
+#shelf .shelf-heading { align-items: center; margin-bottom: 1rem; }
+.shelf-tools {
+  display: flex; align-items: stretch; justify-content: space-between; gap: .5rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+#shelf .shelf-views { margin: 0; }
+#shelf .shelf-views a { display: flex; align-items: center; padding: .5rem .85rem; border-bottom: 2px solid transparent; border-radius: 0; }
+#shelf .shelf-views a[aria-current] { border-bottom-color: var(--accent); }
+.shelf-search { display: flex; flex: 0 1 23rem; gap: .65rem; align-items: center; padding-bottom: .5rem; }
+.shelf-search label { white-space: nowrap; margin: 0; }
+.shelf-search input { flex: 1; min-width: 0; width: 100%; }
+#shelf section > h2 { font-size: 1.18rem; margin: 1.45rem 0 .65rem; }
+#shelf .books {
+  --cover-height: clamp(8.1rem, 15.2vw, 13rem);
+  --cover-top: .85rem;
+  --plank-size: .53rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  border: 1px solid var(--panel-line);
+  border-radius: .3rem;
+  overflow: clip;
+  background: linear-gradient(90deg, var(--surface), var(--raised) 48%, var(--surface));
+  box-shadow: inset 0 .55rem 1.2rem #01050b80;
+}
+#shelf .books li {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  position: relative; gap: .25rem; min-width: 0; padding: var(--cover-top) .42rem .85rem;
+  border: 0;
+}
+#shelf .books li::before {
+  content: ''; position: absolute; left: 0; right: 0;
+  top: calc(var(--cover-top) + var(--cover-height)); height: var(--plank-size);
+  background: linear-gradient(#50738b 0 18%, #1d374b 18% 76%, #101f2e 76%);
+  box-shadow: 0 .45rem .65rem #01050bb0;
+  pointer-events: none;
+}
+#shelf .books li:last-child::before { right: -100vw; }
+#shelf .books .book-entry {
+  display: block; width: 100%; flex: none; padding: 0; text-align: center;
+  color: var(--text); font-size: .88rem; line-height: 1.45;
+}
+.book-art {
+  display: grid; place-items: center; position: relative; overflow: hidden;
+  width: min(86%, 10.3rem); height: var(--cover-height);
+  margin: 0 auto calc(var(--plank-size) + .58rem);
+  border-radius: .16rem .25rem .22rem .13rem;
+  background: linear-gradient(135deg, #273f58, #152637);
+  box-shadow: .3rem .22rem .55rem #010409cc, 0 0 0 1px #a2d9f450;
+}
+.book-art[data-topic="history"] { background: linear-gradient(135deg, #354668, #1c273e); }
+.book-art[data-topic="literature"] { background: linear-gradient(135deg, #403e69, #211d3c); }
+.book-art[data-topic="society"] { background: linear-gradient(135deg, #24465b, #122a3a); }
+.book-art[data-topic="ideas"] { background: linear-gradient(135deg, #2f4971, #192c4c); }
+.book-art:not(:has(img))::before {
+  content: attr(data-title);
+  width: calc(100% - 1.45rem); padding: .55rem .25rem;
+  border-block: 1px solid #a2d9f450; color: var(--text); text-align: center;
+  font: 600 clamp(.88rem, 1.75vw, 1.22rem)/1.42 var(--sans);
+}
+.book-art::after {
+  content: ''; position: absolute; inset: 0; border-left: 1px solid #bceaff60;
+  background: linear-gradient(90deg, #02070f60, #02070f20 3%, #bceaff14 6%, transparent 9% 97%, #02070f40);
+  pointer-events: none;
+}
+.book-art img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; background: var(--surface); }
+#shelf .added-book .book-art { outline: 2px solid var(--link); outline-offset: 3px; }
+#shelf .books li > a:nth-child(2) { padding: 0; color: var(--link); font-size: .73rem; }
+#shelf .books li > button { min-height: 2.05rem; margin-top: auto; padding: .1rem .55rem; }
+@media (max-width: 630px) {
+  .atlas-header nav, main:has(#shelf:not([hidden])) { width: calc(100% - 1.4rem); }
+  .shelf-tools { align-items: stretch; flex-direction: column; }
+  .shelf-search { flex: auto; }
+  #shelf .books { grid-template-columns: repeat(3, minmax(0, 1fr)); --cover-height: clamp(6.9rem, 27vw, 10rem); }
+  #shelf .books .book-entry { font-size: .79rem; }
+}
+@media (max-width: 355px) {
+  #shelf .books { grid-template-columns: repeat(2, minmax(0, 1fr)); --cover-height: 8.4rem; }
+}

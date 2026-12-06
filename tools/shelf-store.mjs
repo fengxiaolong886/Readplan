@@ -1,0 +1,119 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { normalizeBookText } from '../dist/reading-2026/catalog.js';
+
+export class ShelfError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function readJson(file) {
+  return JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
+}
+
+async function readState(file) {
+  try {
+    const state = await readJson(file);
+    if (!Array.isArray(state.added) || !state.statuses || typeof state.statuses !== 'object') {
+      throw new Error('Invalid shelf state');
+    }
+    return state;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return { added: [], statuses: {} };
+  }
+}
+
+async function saveState(file, state) {
+  await mkdir(path.dirname(file), { recursive: true });
+  const temporary = file + '.' + randomUUID() + '.tmp';
+  try {
+    await writeFile(temporary, JSON.stringify(state, null, 2) + '\n', { flag: 'wx' });
+    await rename(temporary, file);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+async function contentFiles(folder, extension) {
+  const entries = await readdir(folder, { withFileTypes: true });
+  return new Set(entries.filter(entry => entry.isFile() && entry.name.endsWith(extension))
+    .map(entry => entry.name.slice(0, -extension.length)));
+}
+
+function compile({ seed, state, guides, reflections }) {
+  const shelf = { topics: [...seed.topics, { id: 'other', label: '未分类' }], read: [], wishlist: [] };
+  const add = (book, originalStatus) => {
+    const status = state.statuses[book.id] ?? originalStatus;
+    shelf[status].push({
+      ...book,
+      topic: book.topic ?? 'other',
+      hasGuide: guides.has(book.id),
+      hasReflection: reflections.has(book.id),
+    });
+  };
+  for (const book of seed.read) add(book, 'read');
+  for (const book of [...seed.wishlist, ...state.added]) add(book, 'wishlist');
+  return shelf;
+}
+
+export function createShelfStore(dataRoot, file) {
+  async function load() {
+    const [seed, state, guides, reflections] = await Promise.all([
+      readJson(path.join(dataRoot, 'books.json')),
+      readState(file),
+      contentFiles(path.join(dataRoot, 'guides'), '.md'),
+      contentFiles(path.join(dataRoot, 'reflections'), '.json'),
+    ]);
+    return { seed, state, guides, reflections };
+  }
+
+  let pending = Promise.resolve();
+  function mutate(change) {
+    const operation = pending.then(async () => {
+      const data = await load();
+      const bookId = change(data.state, compile(data));
+      await saveState(file, data.state);
+      return { ...compile(data), bookId };
+    });
+    pending = operation.catch(() => {});
+    return operation;
+  }
+
+  return {
+    async read() { return compile(await load()); },
+    add(details) {
+      const title = typeof details.title === 'string' ? details.title.trim().replace(/^《(.+)》$/, '$1').trim() : '';
+      const author = typeof details.author === 'string' ? details.author.trim() : '';
+      if (!normalizeBookText(title) || title.length > 160 || /[\r\n]/.test(title)) {
+        throw new ShelfError(400, '请输入有效书名，最多 160 个字符。');
+      }
+      if (author.length > 100 || /[\r\n]/.test(author)) throw new ShelfError(400, '作者姓名最多 100 个字符。');
+      const topic = details.topic ?? 'other';
+      return mutate((state, shelf) => {
+        if (!shelf.topics.some(item => item.id === topic)) throw new ShelfError(400, '请选择书架里的主题。');
+        const duplicate = [...shelf.read, ...shelf.wishlist].some(book =>
+          [book.title, ...(book.aliases ?? [])].some(name => normalizeBookText(name) === normalizeBookText(title)) &&
+          (!author || !book.author || normalizeBookText(book.author) === normalizeBookText(author))
+        );
+        if (duplicate) throw new ShelfError(409, '书架上已有这本书，可以按书名查找。');
+        const id = 'book-' + randomUUID();
+        state.added.push({ id, title, ...(author ? { author } : {}), topic });
+        return id;
+      });
+    },
+    move(id, status) {
+      if (status !== 'read' && status !== 'wishlist') throw new ShelfError(400, '请选择已读或待读。');
+      return mutate((state, shelf) => {
+        if (![...shelf.read, ...shelf.wishlist].some(book => book.id === id)) {
+          throw new ShelfError(404, '找不到这本书。');
+        }
+        state.statuses[id] = status;
+        return id;
+      });
+    },
+  };
+}

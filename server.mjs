@@ -1,0 +1,93 @@
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { createShelfStore, ShelfError } from './tools/shelf-store.mjs';
+
+const script = fileURLToPath(import.meta.url);
+const project = path.dirname(script);
+const root = path.join(project, 'dist');
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2','.ico':'image/x-icon'};
+
+function sendJson(res, status, data) {
+  res.writeHead(status, { 'Content-Type': types['.json'], 'Cache-Control': 'no-store' }).end(JSON.stringify(data));
+}
+
+async function readJsonBody(req) {
+  if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    throw new ShelfError(415, '请发送 JSON 格式的书目信息。');
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > 4096) {
+      req.resume();
+      throw new ShelfError(413, '书目信息过长。');
+    }
+    chunks.push(chunk);
+  }
+  try {
+    const data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (data && typeof data === 'object' && !Array.isArray(data)) return data;
+  } catch { /* Report malformed input below. */ }
+  throw new ShelfError(400, '书目信息格式有误。');
+}
+
+async function handleShelf(req, res, pathname, store) {
+  const host = req.headers.host ?? '';
+  const origin = req.headers.origin;
+  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host) || (origin && origin !== 'http://' + host)) {
+    sendJson(res, 403, { error: '请通过本地书脉页面操作书架。' });
+    return;
+  }
+  const id = /^\/api\/shelf\/([a-z0-9-]+)$/.exec(pathname)?.[1];
+  if (pathname === '/api/shelf' && req.method === 'GET') {
+    sendJson(res, 200, await store.read());
+  } else if (pathname === '/api/shelf' && req.method === 'POST') {
+    sendJson(res, 201, await store.add(await readJsonBody(req)));
+  } else if (id && req.method === 'PATCH') {
+    const { status } = await readJsonBody(req);
+    sendJson(res, 200, await store.move(id, status));
+  } else {
+    sendJson(res, 404, { error: '找不到书架入口。' });
+  }
+}
+
+export function createShumaiServer({ shelfFile = path.join(project, 'data', 'shelf-state.json') } = {}) {
+  const store = createShelfStore(path.join(root, 'reading-2026'), shelfFile);
+  return http.createServer(async (req, res) => {
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
+    if (pathname === '/api/shelf' || pathname.startsWith('/api/shelf/')) {
+      try {
+        await handleShelf(req, res, pathname, store);
+      } catch (error) {
+        if (error instanceof ShelfError) sendJson(res, error.status, { error: error.message });
+        else {
+          console.error('Shelf request failed:', error);
+          sendJson(res, 500, { error: '未能读取或保存书架，请稍后重试。' });
+        }
+      }
+      return;
+    }
+    try {
+      const target = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+      if (!target.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+      const file = await readFile(target);
+      res.writeHead(200, { 'Content-Type': types[path.extname(target)] || 'application/octet-stream', 'Cache-Control': 'no-store' }).end(file);
+    } catch { res.writeHead(404).end('Not found'); }
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === script) {
+  const server = createShumaiServer();
+  server.listen(Number(process.env.PORT || 5187), '127.0.0.1', () => {
+    console.log('Local: http://127.0.0.1:' + server.address().port);
+  });
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>书脉 · 中国文化的精神</title>
+  <meta name="description" content="沿着许倬云《中国文化的精神》的目录与公开自述，探索写作脉络、章节地图与论证来源。交互阅读原型。">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./reading-theme.css">
+  <link rel="stylesheet" href="./cosmos.css"><link rel="stylesheet" href="./chapter1.css"><link rel="stylesheet" href="./workspace-layout.css"><link rel="stylesheet" href="./tour-reading.css"><link rel="stylesheet" href="./learning.css"><link rel="stylesheet" href="./tour-resize.css"><link rel="stylesheet" href="./library.css"><link rel="stylesheet" href="./study-reading.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<a class="skip" href="#workspace">跳到阅读区域</a>
+<header class="topbar">
+  <button id="menu-button" class="icon-button mobile-only" aria-label="打开章节目录" aria-expanded="false"><span class="menu-lines"></span></button>
+  <button id="sidebar-toggle" class="sidebar-toggle" aria-label="收起左侧目录" aria-controls="sidebar" aria-expanded="true">‹ 收起目录</button>
+  <a class="brand" href="./" aria-label="书脉首页"><img src="./mark.svg" alt="" width="27" height="27"><span>书脉</span><span class="brand-en">Book Atlas</span></a>
+  <div class="breadcrumb">我的书架 <span>/</span> 中国文化的精神</div>
+  <div class="top-actions"><button class="text-button" id="sources-button">资料与边界</button><button class="export-button" id="export-button">导出阅读图谱 <span>↗</span></button></div>
+</header>
+<aside class="sidebar" id="sidebar" aria-label="书籍目录">
+  <a class="shelf-entry" href="./library.html">书架</a>
+  <a class="shelf-entry" id="reflection-entry" hidden>思考与辨析</a>
+  <label class="book-picker" for="book-select">选择书籍<select id="book-select" aria-label="选择书籍"><option value="china-spirit">中国文化的精神</option><option value="tianxia">天下格局</option></select></label>
+  <div class="book-identity"><div class="book-mark" aria-hidden="true"><span>中国文化<br>的精神</span><small>许倬云</small><i></i></div><div><h2>中国文化的精神</h2><p>许倬云 著</p><small>九州出版社 · 2018</small></div></div>
+  <button class="overview-button active" id="overview-button"><span class="overview-icon">⌘</span>全书总览<span>↗</span></button>
+  <button class="overview-button chapter-entry" id="chapter1-entry">第一章 · 原文精读 <span>↗</span></button>
+  <button class="overview-button" id="book-extras" hidden>版权与其他原文 <span>↗</span></button>
+  <div class="chapter-heading"><span>原书目录</span><span id="chapter-count">10 章</span></div>
+  <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="search" placeholder="查找章节或问题" aria-label="查找章节或问题"><kbd>/</kbd></label>
+  <nav id="chapter-list" class="chapter-list"></nav>
+  <div class="sidebar-bottom"><span class="status-dot"></span><div><strong>十章已接入原文</strong><p>AI 初稿 · 待人工复核</p></div><button id="import-button" aria-label="查看原书导入说明">＋</button></div>
+</aside>
+<main class="workspace" id="workspace">
+  <section class="book-header"><div><div class="context-label">书脉 / 思路空间</div><h1>中国文化的精神</h1><p>沿着问题、观念与材料，穿行于一本书的深处。</p></div><button id="tour-start" class="primary">沿思路穿行 <span>↗</span></button></section>
+  <div class="reading-meta"><span><b id="meta-chapters">10</b> 个原书章节</span><span><b id="meta-arguments">4</b><span id="meta-analysis-label"> 处主要内容</span></span><span class="meta-state">第一章 · 原文精读初稿</span><button id="boundary-button">查看依据 <span>↗</span></button></div>
+  <div class="reading-layout">
+    <section class="map-panel" aria-label="交互式书籍图谱">
+      <section id="study-workspace" class="study-workspace" aria-label="第一章问题导读" hidden></section>
+      <header id="study-map-heading" hidden><span>第一章 / 思路空间</span><h2>从生活经验，走到诗与画</h2><p>点选图中内容，右侧一起读懂。拖动环绕 · 滚轮缩放</p></header>
+      <nav id="study-map-route" aria-label="图形阅读路线" hidden></nav>
+      <div class="map-tabs" role="tablist" aria-label="图谱视图"><button role="tab" aria-selected="true" data-mode="firstchapter">第一章精读</button><button role="tab" aria-selected="false" data-mode="logic">写作脉络</button><button role="tab" aria-selected="false" data-mode="chapters">章节地图</button><button role="tab" aria-selected="false" data-mode="arguments">公开资料样例</button><span class="scene-tag">空间视图</span></div>
+      <div class="map-description"><h2 id="map-title"></h2><p id="map-caption"></p></div>
+      <div id="structure-controls" class="structure-controls" aria-label="本章图谱组织方式"><button id="structure-hierarchy" aria-pressed="true">主要内容</button><button id="structure-order" aria-pressed="false">展开材料</button><small>相关内容一起读，细节按需看</small></div>
+      <div id="graph" class="graph" aria-label="可环绕、穿行和聚焦的立体书籍思路空间"><div class="graph-loading" id="graph-loading">正在展开思路空间…</div><div id="graph-labels" class="graph-labels"></div><div class="space-hud" aria-hidden="true"><span>空间已连接</span><span>入口 / 脉络 / 章节</span></div><div class="graph-watermark" aria-hidden="true">深度表现层级 · 空间位置为示意</div><div class="space-coordinates" aria-hidden="true">观测距离 <b id="space-distance">—</b><br><span id="scene-focus">普通人的精神生活</span></div></div>
+      <div class="map-tools"><div class="legend"><span><i class="dot solid"></i>原书章节／自述</span><span><i class="dot hollow"></i>分析重建</span></div><div class="map-actions"><div class="camera-tools"><button id="zoom-out" aria-label="缩小图谱">−</button><button id="reset-camera" aria-label="重置视角">复位</button><button id="zoom-in" aria-label="放大图谱">＋</button></div><button id="fullscreen-button" aria-label="全屏显示图谱" aria-pressed="false">⛶ 全屏</button></div></div>
+      <div class="map-foot"><span>拖动环绕 · 滚轮穿行 · 方向键切换导读</span><button id="fullscreen-tour-start" class="fullscreen-only">开始导读 ↗</button><button id="cruise-button" class="cruise-button" aria-pressed="false">自动巡航</button><label class="switch"><input type="checkbox" id="flat-toggle"><span></span>正面视角</label></div>
+    </section>
+    <div class="reading-dock" id="reading-dock"><div class="dock-tabs" role="tablist" aria-label="全屏右侧内容"><button role="tab" data-dock="detail" aria-selected="true" aria-controls="detail-panel">节点解读</button><button role="tab" data-dock="contents" aria-selected="false" aria-controls="sidebar" tabindex="-1">章节目录</button></div><aside class="detail-panel" id="detail-panel" aria-label="节点详情" aria-live="polite"></aside></div>
+  </div>
+  <section class="reading-path" aria-label="阅读路径"><div class="path-heading"><h2>跟着问题，读进书里</h2><span>原型组织的阅读路径</span></div><div id="path-items" class="path-items"></div></section>
+  <footer class="footer"><span>书脉 · 让理解有来路</span><span>章名有出处，解读有边界。</span></footer>
+</main>
+<section id="tour-bar" class="tour-bar" aria-label="内容导读" data-size="normal" hidden><div id="tour-resize-handle" role="separator" tabindex="0" aria-label="调整导读区高度" aria-orientation="horizontal" aria-controls="tour-reading">拖动这里调整高度</div><div class="tour-heading"><div><small id="tour-progress"></small><h2 id="tour-title"></h2></div><button id="tour-expand" aria-label="放大导读阅读区" aria-expanded="false">放大阅读</button><button id="tour-size-reset">默认大小</button><button id="tour-fullscreen">全屏</button><button id="tour-collapse" aria-label="收起导读文字" aria-expanded="true">收起文字</button><button id="tour-close" aria-label="退出导读">×</button></div><div id="tour-reading" class="tour-reading"></div><div class="tour-controls"><button id="tour-original">对照原文 ↗</button><small>← ↑ 上一步　↓ → 下一步</small><button id="tour-prev">上一步</button><button id="tour-next" class="primary">下一步</button></div></section>
+<dialog id="info-dialog"><div class="dialog-top"><span>资料与边界</span><button id="dialog-close" aria-label="关闭对话框">×</button></div><div id="dialog-content"></div><button id="dialog-done" class="primary">继续探索</button></dialog>
+<dialog id="reader-dialog" aria-labelledby="reader-title"><div class="reader-header"><div><small>原文与分析分开阅读</small><h2 id="reader-title">第一章 · 时空中的生活美学</h2><p id="reader-location"></p></div><button id="reader-close" aria-label="关闭原文阅读">×</button></div><div class="reader-relation" id="reader-relation" hidden></div><div class="reader-toolbar"><span>完整上下文 · 高亮定位段落</span><button id="reader-prev">上一文本块</button><button id="reader-next">下一文本块</button></div><div id="reader-content" tabindex="0"></div><footer class="reader-footer"><p id="reader-source"></p><span>原书文字保留；空白排版已归一化。个别私用字形与图片内文字待核验。</span></footer></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="learning-dialog" aria-labelledby="learning-title"><header class="learning-dialog-header"><div><h2 id="learning-title"></h2><p id="learning-subtitle"></p></div><button id="learning-close" aria-label="关闭深入阅读">×</button></header><div id="learning-content"></div></dialog>
+<script type="module" src="./app.js"></script>
+</body></html>
+
+
+

@@ -1,0 +1,16 @@
+{
+  "name": "shumai-book-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "content:check": "node tools/check-all-content.mjs",
+    "build:content": "node tools/build-content.mjs",
+    "content:new": "node tools/new-chapter.mjs",
+    "check": "node tools/check-all-content.mjs && node --check dist/app.js && node --check dist/cosmos-graph.js && node --check dist/book.js && node --check dist/chapter1.js && node --check dist/chapter1-ui.js && node --check dist/workspace-layout.js && node --check dist/chapter1-guides.js && node --check dist/learning-ui.js && node --check dist/tour-resize.js && node --check dist/library-model.js && node --check dist/study-reading.js",
+    "test": "node tests/chapter1.test.mjs && node tests/content-quality.test.mjs && node tests/scaffold.test.mjs && node tests/plain-reading.test.mjs && node tests/source-media.test.mjs && node tests/multi-chapter.test.mjs && node tests/library.test.mjs && node tests/study-route.test.mjs && node tests/reflections.test.mjs && node tests/shelf-management.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.186.0"
+  }
+}

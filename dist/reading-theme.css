@@ -1,0 +1,59 @@
+@font-face {
+  font-family: "Public Sans";
+  src: url("./fonts/public-sans.ttf") format("truetype");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --ground: #050913;
+  --surface: #080f1c;
+  --raised: #0c1728;
+  --active: #112335;
+  --border: #192c41;
+  --rule: #122033;
+  --text: #deedf7;
+  --muted: #889bae;
+  --accent: #75dafa;
+  --soft: #0b2536;
+  --sans: "Public Sans", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --serif: var(--sans);
+  --bar: #060b15;
+  --panel-line: #273c52;
+  --action: #bceaff;
+  --action-hover: #ddf6ff;
+  --action-text: #051320;
+  --mark-filter: brightness(0) saturate(100%) invert(90%) sepia(20%) saturate(1400%) hue-rotate(160deg);
+}
+
+.atlas-header {
+  background: var(--bar);
+  border-bottom: 1px solid var(--border);
+}
+
+.atlas-header nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(.85rem, 3vw, 1.6rem);
+  min-height: 61px;
+}
+
+.atlas-header a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: .875rem;
+}
+
+.atlas-header a:is(:hover, [aria-current="page"]) { color: var(--action); }
+.atlas-header .atlas-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: .15em;
+}
+.atlas-brand img { filter: var(--mark-filter); }
+.atlas-nav-links { display: flex; gap: clamp(.85rem, 3vw, 1.6rem); }

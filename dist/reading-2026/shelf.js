@@ -1,0 +1,330 @@
+import { showReflection } from './reflection.js';
+import { showIllustrations } from './illustrations.js';
+import { loadShelf, normalizeBookText, updateShelf, watchShelf } from './catalog.js';
+
+const shelf = document.querySelector('#shelf');
+const reader = document.querySelector('#reader');
+const status = document.querySelector('#status');
+const search = document.querySelector('#search');
+const guide = document.querySelector('#guide');
+const deepLink = document.querySelector('#deep-link');
+const params = new URLSearchParams(location.search);
+const selectedId = params.get('book');
+const shelfUrl = new URL('../library.html', import.meta.url);
+const savedSearch = params.get('q') ?? '';
+const selectedTopic = params.get('topic');
+const selectedStatus = params.get('status');
+const shelfFeedback = document.querySelector('#shelf-feedback');
+let saving = false;
+let covers = {};
+
+async function loadCovers() {
+  try {
+    const response = await fetch(new URL('./covers.json', import.meta.url));
+    if (response.ok) covers = await response.json();
+  } catch { /* Books retain readable covers when the optional index is unavailable. */ }
+}
+
+function shelfContext(searchText) {
+  const url = new URL(shelfUrl);
+  if (selectedTopic) url.searchParams.set('topic', selectedTopic);
+  if (selectedStatus === 'read' || selectedStatus === 'wishlist') {
+    url.searchParams.set('status', selectedStatus);
+  }
+  if (searchText.trim()) url.searchParams.set('q', searchText.trim());
+  return url;
+}
+
+function link(label, url) {
+  const anchor = document.createElement('a');
+  anchor.textContent = label;
+  anchor.href = url;
+  return anchor;
+}
+
+function showMessage(element, message, isError = false) {
+  element.toggleAttribute('data-error', isError);
+  element.textContent = message;
+  element.hidden = !message;
+}
+
+async function moveBook(book, nextStatus, button, feedback, onSuccess) {
+  if (saving) return;
+  saving = true;
+  button.disabled = true;
+  showMessage(feedback, '');
+  try {
+    const updated = await updateShelf('PATCH', { status: nextStatus }, book.id);
+    showMessage(feedback, '《' + book.title + '》已移到' + (nextStatus === 'read' ? '已读' : '待读') + '。');
+    onSuccess(updated);
+  } catch (error) {
+    showMessage(feedback, error.message || '未能保存，请重试。', true);
+  } finally {
+    saving = false;
+    button.disabled = false;
+  }
+}
+
+function renderList(key, books, onMove, addedId) {
+  const list = document.querySelector('#' + key + '-list');
+  document.querySelector('#' + key + '-section').hidden = books.length === 0;
+  document.querySelector('#' + key + '-count').textContent = books.length + ' 本';
+  list.replaceChildren(...books.map(book => {
+    const item = document.createElement('li');
+    item.classList.toggle('added-book', book.id === addedId);
+    const url = shelfContext(search.value);
+    url.searchParams.set('book', book.id);
+    const title = link(book.title, url.href);
+    title.className = 'book-entry';
+    const cover = document.createElement('span');
+    cover.className = 'book-art';
+    cover.dataset.title = book.title;
+    cover.dataset.topic = book.topic;
+    cover.setAttribute('aria-hidden', 'true');
+    if (covers[book.id]) {
+      const thumbnail = document.createElement('img');
+      thumbnail.alt = '';
+      thumbnail.loading = 'lazy';
+      thumbnail.decoding = 'async';
+      thumbnail.src = new URL(covers[book.id].file, import.meta.url).href;
+      thumbnail.addEventListener('error', () => thumbnail.remove(), { once: true });
+      cover.append(thumbnail);
+    }
+    title.prepend(cover);
+    if (book.author) {
+      const author = document.createElement('small');
+      author.textContent = book.author;
+      title.append(author);
+    }
+    item.append(title);
+    if (book.deepLink) item.append(link('原文精读', book.deepLink));
+    if (key === 'wishlist') {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'shelf-button';
+      button.textContent = '标为已读';
+      button.setAttribute('aria-label', '将《' + book.title + '》标为已读');
+      button.addEventListener('click', () => onMove(book, button));
+      item.append(button);
+    }
+    return item;
+  }));
+}
+
+function initAddDialog(topics) {
+  const button = document.querySelector('#add-book');
+  const dialog = document.querySelector('#add-dialog');
+  const form = document.querySelector('#add-form');
+  const cancel = document.querySelector('#cancel-add');
+  const submit = form.querySelector('[type="submit"]');
+  const feedback = document.querySelector('#add-feedback');
+  const select = form.elements.topic;
+  select.append(new Option('未分类', 'other'));
+  for (const topic of topics) {
+    if (topic.id !== 'other') select.append(new Option(topic.label, topic.id));
+  }
+  const open = () => {
+    form.reset();
+    showMessage(feedback, '');
+    dialog.showModal();
+  };
+  button.disabled = false;
+  button.addEventListener('click', open);
+  cancel.addEventListener('click', () => dialog.close());
+  form.addEventListener('input', () => showMessage(feedback, ''));
+  dialog.addEventListener('cancel', event => {
+    if (submit.disabled) event.preventDefault();
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const details = Object.fromEntries(new FormData(form));
+    showMessage(feedback, '');
+    submit.disabled = cancel.disabled = true;
+    try {
+      const { bookId } = await updateShelf('POST', details);
+      const url = new URL(shelfUrl);
+      url.search = new URLSearchParams({ status: 'wishlist', added: bookId });
+      location.assign(url);
+    } catch (error) {
+      showMessage(feedback, error.message || '未能加入待读，请重试。', true);
+      submit.disabled = cancel.disabled = false;
+    }
+  });
+  if (params.get('add') === '1') {
+    open();
+    const url = new URL(location.href);
+    url.searchParams.delete('add');
+    history.replaceState(null, '', url);
+  }
+}
+
+function displayShelf(initial) {
+  let books = initial;
+  const topic = books.topics.find(item => item.id === selectedTopic);
+  const addedId = params.get('added');
+  const views = [...document.querySelectorAll('#shelf-views a')];
+  if (topic) {
+    document.querySelector('#view-label').textContent = topic.label;
+    document.querySelector('#view-filter').hidden = false;
+  } else {
+    const active = views.find(view => view.dataset.view === selectedStatus) ?? views[0];
+    active.setAttribute('aria-current', 'page');
+  }
+  const filter = () => {
+    const query = normalizeBookText(search.value);
+    for (const view of views) {
+      const url = new URL(shelfUrl);
+      if (view.dataset.view !== 'all') url.searchParams.set('status', view.dataset.view);
+      if (search.value.trim()) url.searchParams.set('q', search.value.trim());
+      view.href = url.href;
+    }
+    const matches = book => [book.title, ...(book.aliases ?? [])].some(title => normalizeBookText(title).includes(query));
+    const read = !topic && selectedStatus === 'wishlist' ? [] : books.read.filter(book => (!topic || book.topic === topic.id) && matches(book));
+    const wishlist = topic || selectedStatus === 'read' ? [] : books.wishlist.filter(matches);
+    renderList('read', read);
+    renderList('wishlist', wishlist, (book, button) => {
+      void moveBook(book, 'read', button, shelfFeedback, updated => {
+        books = updated;
+        filter();
+        shelfFeedback.focus({ preventScroll: true });
+      });
+    }, addedId);
+    const count = read.length + wishlist.length;
+    status.textContent = count ? (query ? '找到 ' + count + ' 本书' : '')
+      : (!query && selectedStatus === 'wishlist' ? '待读清单为空，可点「增加待读」添加书目。' : '没有找到匹配的书名。');
+    status.hidden = status.textContent === '';
+  };
+  search.value = savedSearch;
+  search.addEventListener('input', filter);
+  filter();
+  initAddDialog(books.topics);
+  const added = books.wishlist.find(book => book.id === addedId);
+  if (added) {
+    showMessage(shelfFeedback, '《' + added.title + '》已加入待读。');
+    const url = new URL(location.href);
+    url.searchParams.delete('added');
+    history.replaceState(null, '', url);
+  }
+  watchShelf(async () => {
+    try {
+      books = await loadShelf();
+      filter();
+    } catch { /* Keep the last loaded list visible. */ }
+  });
+}
+
+function appendInline(element, value) {
+  const pattern = /\*\*([^*\n]+)\*\*|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
+  let cursor = 0;
+  for (const match of value.matchAll(pattern)) {
+    element.append(value.slice(cursor, match.index));
+    if (match[1]) {
+      const strong = document.createElement('strong');
+      strong.textContent = match[1];
+      element.append(strong);
+    } else {
+      element.append(link(match[2], match[3]));
+    }
+    cursor = match.index + match[0].length;
+  }
+  element.append(value.slice(cursor));
+}
+
+function renderMarkdown(markdown) {
+  const fragment = document.createDocumentFragment();
+  let list;
+  for (const line of markdown.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const bullet = /^[-*] (.+)$/.exec(line);
+    if (bullet) {
+      if (!list) {
+        list = document.createElement('ul');
+        fragment.append(list);
+      }
+      const item = document.createElement('li');
+      appendInline(item, bullet[1]);
+      list.append(item);
+      continue;
+    }
+    list = undefined;
+    const heading = /^(#{1,4}) (.+)$/.exec(line);
+    const element = document.createElement(heading ? 'h' + heading[1].length : 'p');
+    appendInline(element, heading ? heading[2] : line);
+    fragment.append(element);
+  }
+  guide.replaceChildren(fragment);
+}
+
+async function showGuide(book, unread) {
+  shelf.hidden = true;
+  reader.hidden = false;
+  const backUrl = shelfContext(savedSearch);
+  document.querySelector('#back').href = backUrl.href;
+  const readerStatus = document.querySelector('#reader-status');
+  if (!book) {
+    readerStatus.textContent = '找不到这本书。';
+    return;
+  }
+  document.title = book.title + ' · 书脉';
+  if (book.deepLink) {
+    deepLink.href = book.deepLink;
+    deepLink.hidden = false;
+  }
+  const move = document.querySelector('#reader-move');
+  const feedback = document.querySelector('#reader-feedback');
+  const renderStatus = () => {
+    readerStatus.textContent = unread ? '待读' : '已读';
+    move.textContent = unread ? '标为已读' : '移回待读';
+  };
+  const syncStatus = catalog => {
+    unread = catalog.wishlist.some(item => item.id === book.id);
+    renderStatus();
+  };
+  move.hidden = false;
+  move.addEventListener('click', () => {
+    void moveBook(book, unread ? 'read' : 'wishlist', move, feedback, syncStatus);
+  });
+  renderStatus();
+  watchShelf(async () => {
+    try { syncStatus(await loadShelf()); } catch { /* Keep the last loaded status visible. */ }
+  });
+  if (!book.hasGuide) {
+    const title = document.createElement('h1');
+    const description = document.createElement('p');
+    title.textContent = book.title;
+    description.textContent = book.hasReflection ? '这本书还没有文字导读。' : '这本书还没有导读和思考内容。';
+    guide.replaceChildren(title);
+    if (book.author) {
+      const author = document.createElement('p');
+      author.textContent = book.author;
+      guide.append(author);
+    }
+    guide.append(description);
+    await showIllustrations(book.id);
+    if (book.hasReflection) void showReflection(book.id, appendInline);
+    return;
+  }
+  readerStatus.textContent = '正在读取导读…';
+  try {
+    const response = await fetch(new URL('./guides/' + book.id + '.md', import.meta.url));
+    if (!response.ok) throw new Error('Guide unavailable');
+    renderMarkdown(await response.text());
+    renderStatus();
+  } catch {
+    readerStatus.textContent = '暂时无法打开《' + book.title + '》的导读。';
+  }
+  await showIllustrations(book.id);
+  if (book.hasReflection) void showReflection(book.id, appendInline);
+}
+
+try {
+  const [books] = await Promise.all([loadShelf(), selectedId ? undefined : loadCovers()]);
+  if (selectedId) {
+    const unread = books.wishlist.find(book => book.id === selectedId);
+    await showGuide(books.read.find(book => book.id === selectedId) ?? unread, Boolean(unread));
+  } else {
+    displayShelf(books);
+  }
+} catch {
+  status.textContent = '暂时无法读取书目，请刷新页面重试。';
+}

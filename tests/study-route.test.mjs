@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {validateChapterPackage} from '../tools/validate-content.mjs';
+const read=async p=>JSON.parse(await readFile(new URL('../'+p,import.meta.url),'utf8'));
+const old=await read('versions/reading-pilot-20261026/content/chapters/china-spirit/01.json');
+const source=await read('data/中国文化的精神/book.json');
+assert.deepEqual(validateChapterPackage(old,source),[],'Old 1.1.0 remains supported');
+const fixture=structuredClone(old);fixture.schemaVersion='1.2.0';
+fixture.learning.studyRoute={entryQuestion:'为什么从农事讲到诗画？',recapCheckpointId:fixture.learning.checkpoints.at(-1).id,scenes:fixture.analysis.tour.map((id,i)=>({id:'scene-'+i,guideId:id,question:fixture.analysis.guides[id].title,navLabel:'场景'+i,edgeIndices:[i],reasoning:[{text:'本场景按原文说明材料的联系。',refs:['d008-b00025'],origin:'interpretation'}],evidence:[{block:'d008-b00025',quote:'这就是一种注意时间的教育。',explanation:'作者将描红与时间教育相联系。',origin:'explicit'}],supports:[]}))};
+assert.deepEqual(validateChapterPackage(fixture,source),[],'New study route is valid');
+function rejects(change,part){const p=structuredClone(fixture);change(p);const errors=validateChapterPackage(p,source);assert.ok(errors.some(e=>e.includes(part)),errors.join('\n'));}
+rejects(p=>delete p.learning.studyRoute,'studyRoute');
+rejects(p=>p.learning.studyRoute.scenes[0].guideId='missing','guide');
+rejects(p=>p.learning.studyRoute.recapCheckpointId='missing','checkpoint');
+rejects(p=>p.learning.studyRoute.scenes[0].evidence[0].quote='没有这段原文','quote');
+rejects(p=>p.learning.studyRoute.scenes[0].reasoning[0].refs=['d009-b00001'],'reference');
+rejects(p=>p.learning.studyRoute.scenes[0].edgeIndices=[999],'edge');
+rejects(p=>p.learning.studyRoute.scenes[1].id=p.learning.studyRoute.scenes[0].id,'duplicate');
+rejects(p=>p.learning.studyRoute.scenes.pop(),'guide');
+const actual=await read('content/chapters/china-spirit/01.json');
+assert.equal(actual.schemaVersion,'1.2.0');assert.ok(actual.learning.studyRoute);
+assert.deepEqual(validateChapterPackage(actual,source),[]);
+console.log('PASS: legacy support and sourced study route; missing route, bad links, quote, cross-chapter references and duplicates rejected');

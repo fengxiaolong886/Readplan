@@ -1,0 +1,18 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const options=Object.fromEntries(process.argv.slice(2).reduce((a,v,i,all)=>{if(v.startsWith('--'))a.push([v.slice(2),all[i+1]]);return a;},[]));
+if(!options.id||!options.document||!options.number||!options.source)throw new Error('Use --id book-chapter --source extraction.json --document d009 --number 2 [--genre argument|narrative|instruction|mixed]');
+if(!/^[a-z0-9-]+$/.test(options.id))throw new Error('id must contain lowercase letters, numbers and hyphens');
+const number=Number(options.number),bookId=options.book||options.id.replace(/-\d+$/,'');
+if(!Number.isInteger(number)||number<1||!/^[a-z0-9-]+$/.test(bookId))throw new Error('Invalid chapter number or book id');
+if(options.genre&&!['argument','narrative','instruction','mixed'].includes(options.genre))throw new Error('Invalid genre');
+const extracted=JSON.parse(await readFile(options.source,'utf8')),doc=extracted.documents.find(d=>d.id===options.document);
+if(!doc)throw new Error('Document is not present in extracted source');
+const blocks=extracted.blocks.filter(b=>b.document_id===doc.id),first=blocks[0];if(!first)throw new Error('Document has no text blocks');
+const nodeId=options.id+'-root';
+const pack={schemaVersion:'1.1.0',id:options.id,revision:1,chapter:{number:Number(options.number),title:options.title||doc.toc_titles[0]||'',genre:options.genre||'argument',sourceAuthor:extracted.metadata.creator?.[0]?.value||''},source:{file:extracted.source_file,sha256:extracted.source_sha256,href:doc.href,document_id:doc.id,print_pages:null},analysis:{nodes:[{id:nodeId,title:'',label:'',kind:'root',role:'claim',pos:[0,0,0],nature:'',body:'',reason:'',limit:'',blocks:blocks.map(b=>b.id),evidence:[]}],edges:[],tour:[nodeId],tourRationale:'',guides:{[nodeId]:{title:'',coveredNodes:[nodeId],materials:'',original:Number(first.id.split('-b')[1]),paragraphs:[]}},limitations:[]},learning:{core:{question:'',plain:'',explanation:'',scope:'',refs:[first.id]},branches:[],concepts:[],bridges:[],deepReads:[],checkpoints:[],unresolved:[]},production:{status:'ai_draft',humanReview:{status:'pending',reviewer:null,date:null,record:null},readerTrial:{status:'pending',record:null},changeReason:'新章节空模板；必须通读、填入有依据的内容并通过校验。'}};
+const folder=new URL('../content/chapters/'+bookId+'/',import.meta.url);
+const output=options.output?path.resolve(options.output):fileURLToPath(new URL(String(number).padStart(2,'0')+'.json',folder));await mkdir(path.dirname(output),{recursive:true});
+await writeFile(output,JSON.stringify(pack,null,2)+'\n',{flag:'wx'});
+console.log('Created incomplete chapter template. Empty teaching fields intentionally fail content validation until authored.');

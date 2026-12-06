@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./reading-theme.css">
+  <link rel="stylesheet" href="./reading-2026/shelf.css">
+  <link rel="stylesheet" href="./reading-2026/bookcase.css">
+  <link rel="stylesheet" href="./reading-2026/reflection.css">
+  <link rel="stylesheet" href="./reading-2026/illustrations.css">
+  <title>书脉 · 书架</title>
+</head>
+<body>
+  <header class="atlas-header">
+    <nav aria-label="主导航">
+      <a class="atlas-brand" href="./"><img src="./mark.svg" alt="" width="27" height="27">书脉</a>
+      <div class="atlas-nav-links">
+        <a href="./library.html">书架</a>
+        <a href="./#originals">原文精读</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section id="shelf">
+      <div class="shelf-heading">
+        <h1>书架</h1>
+        <button class="shelf-button primary add-book" id="add-book" type="button" aria-haspopup="dialog" disabled>增加待读</button>
+      </div>
+      <p id="view-filter" hidden><strong id="view-label"></strong> <a href="./library.html">查看全部书目</a></p>
+      <div class="shelf-tools">
+        <nav class="shelf-views" id="shelf-views" aria-label="书架筛选">
+          <a data-view="all" href="./library.html">全部</a>
+          <a data-view="read" href="./library.html?status=read">已读</a>
+          <a data-view="wishlist" href="./library.html?status=wishlist">待读</a>
+        </nav>
+        <div class="shelf-search">
+          <label for="search">查找书名</label>
+          <input type="search" id="search" autocomplete="off" placeholder="输入书名">
+        </div>
+      </div>
+      <p id="status" role="status">正在读取书目…</p>
+      <p class="shelf-feedback" id="shelf-feedback" role="status" tabindex="-1" hidden></p>
+      <section id="read-section" hidden><h2>已读 <small id="read-count"></small></h2><ul class="books" id="read-list"></ul></section>
+      <section id="wishlist-section" hidden><h2>待读 <small id="wishlist-count"></small></h2><ul class="books" id="wishlist-list"></ul></section>
+    </section>
+    <section id="reader" hidden>
+      <nav class="reader-nav" aria-label="导读操作">
+        <a href="./library.html" id="back">返回书架</a>
+        <a href="#illustrations" id="illustrations-link" hidden>原书插图</a>
+        <a href="#reflection" id="reflection-link" hidden>思考与辨析</a>
+        <a id="deep-link" hidden>打开原文精读</a>
+        <button class="shelf-button reader-move" id="reader-move" type="button" hidden></button>
+      </nav>
+      <p id="reader-status" role="status"></p>
+      <p class="shelf-feedback" id="reader-feedback" role="status" hidden></p>
+      <article id="guide"></article>
+      <section id="illustrations" aria-labelledby="illustrations-title" hidden>
+        <h2 id="illustrations-title">原书插图</h2>
+        <p id="illustrations-summary"></p>
+        <div id="illustrations-chapters"></div>
+      </section>
+      <section class="reflection" id="reflection" aria-labelledby="reflection-title" tabindex="-1" hidden>
+        <h2 id="reflection-title">思考与辨析</h2>
+        <p id="reflection-status" role="status"></p>
+        <div id="reflection-body"></div>
+      </section>
+    </section>
+    <noscript>启用 JavaScript 后可查看书目和导读。</noscript>
+  </main>
+  <dialog id="illustration-dialog" aria-label="查看原图">
+    <form method="dialog"><button class="shelf-button" autofocus>关闭原图</button></form>
+    <figure><img alt=""><figcaption></figcaption></figure>
+  </dialog>
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <form id="add-form">
+      <h2 id="add-title">增加待读</h2>
+      <div class="add-field">
+        <label for="book-title">书名</label>
+        <input id="book-title" name="title" required maxlength="160" autofocus>
+      </div>
+      <div class="add-field">
+        <label for="book-author">作者 <small>选填</small></label>
+        <input id="book-author" name="author" maxlength="100">
+      </div>
+      <div class="add-field">
+        <label for="book-topic">主题 <small>选填</small></label>
+        <select id="book-topic" name="topic"></select>
+      </div>
+      <p id="add-feedback" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="button" class="shelf-button" id="cancel-add">取消</button>
+        <button type="submit" class="shelf-button primary">加入待读</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="./reading-2026/shelf.js"></script>
+</body>
+</html>

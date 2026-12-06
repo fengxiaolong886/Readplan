@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>书脉 · 阅读总览</title>
+  <meta name="description" content="阅读概况、主题书目、待读清单和原文精读。">
+  <script>
+    const legacyParams = new URLSearchParams(location.search);
+    if (legacyParams.has('book') || legacyParams.has('view')) {
+      location.replace('./reader.html' + location.search + location.hash);
+    }
+  </script>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./reading-theme.css">
+  <link rel="stylesheet" href="./home.css">
+</head>
+<body>
+  <a class="skip" href="#overview">跳到阅读总览</a>
+  <header class="atlas-header">
+    <nav class="shell" aria-label="主导航">
+      <a class="atlas-brand" href="./" aria-current="page"><img src="./mark.svg" alt="" width="27" height="27">书脉</a>
+      <div class="atlas-nav-links">
+        <a href="./library.html">书架</a>
+        <a href="#originals">原文精读</a>
+      </div>
+    </nav>
+  </header>
+  <main class="shell" id="overview">
+    <section class="overview" aria-labelledby="home-title">
+      <div class="introduction">
+        <h1 id="home-title">阅读总览</h1>
+        <p>按主题回看已读书目，也可以直接搜书名。</p>
+        <form class="book-search" action="./library.html" method="get" role="search">
+          <label class="visually-hidden" for="book-search">按书名查找</label>
+          <input id="book-search" name="q" type="search" placeholder="按书名查找" autocomplete="off">
+          <button type="submit">查找</button>
+        </form>
+      </div>
+      <div class="hero-media"><img class="hero-image" src="./home-media/reading-room.jpg" alt="" fetchpriority="high" width="1200" height="800"></div>
+    </section>
+    <ul class="metrics" aria-label="书目统计">
+      <li><a href="./library.html?status=read"><span>已读</span><strong data-count="read">—</strong><small>本</small></a></li>
+      <li><a href="./library.html?status=wishlist"><span>待读</span><strong data-count="wishlist">—</strong><small>本</small></a></li>
+      <li><a href="./library.html"><span>文字导读</span><strong data-count="guides">—</strong><small>篇</small></a></li>
+      <li><a href="#originals"><span>原文精读</span><strong data-count="deep">—</strong><small>本</small></a></li>
+    </ul>
+    <p class="status" id="home-status" role="status">正在读取书目…</p>
+    <div class="overview-grid">
+      <section class="panel" aria-labelledby="topics-title">
+        <div class="section-heading">
+          <h2 id="topics-title">已读主题</h2>
+          <a href="./library.html?status=read">全部已读</a>
+        </div>
+        <div class="topic-figure">
+          <div class="topic-chart" id="topic-chart" aria-hidden="true">
+            <div class="topic-chart-center"><strong id="topic-total">—</strong>本已读</div>
+          </div>
+          <ul class="topic-list" id="home-topics"></ul>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="status-title">
+        <div class="section-heading"><h2 id="status-title">书目状态</h2></div>
+        <div class="status-chart" id="status-chart" aria-hidden="true">
+          <span data-status-fill="read"></span><span data-status-fill="wishlist"></span>
+        </div>
+        <ul class="status-list">
+          <li><a href="./library.html?status=read">已读占比 <strong data-share="read">—</strong></a></li>
+          <li><a href="./library.html?status=wishlist">待读占比 <strong data-share="wishlist">—</strong></a></li>
+        </ul>
+      </section>
+    </div>
+    <div class="reading-grid">
+      <section class="panel" aria-labelledby="wishlist-title">
+        <div class="section-heading">
+          <h2 id="wishlist-title">待读清单</h2>
+          <div class="wishlist-actions">
+            <a href="./library.html?status=wishlist">全部待读</a>
+            <a class="home-add" href="./library.html?status=wishlist&amp;add=1">增加待读</a>
+          </div>
+        </div>
+        <div class="wishlist-layout">
+          <img class="wishlist-image" src="./home-media/reading-notes.jpg" alt="" loading="lazy" width="640" height="427">
+          <div>
+            <ul class="wishlist-list" id="home-wishlist"></ul>
+            <p id="home-wishlist-empty" hidden>待读清单为空。</p>
+          </div>
+        </div>
+      </section>
+      <section class="panel" id="originals" aria-labelledby="originals-title">
+        <div class="section-heading">
+          <h2 id="originals-title">原文精读</h2>
+          <p>逐章回看原文与图谱</p>
+        </div>
+        <ul class="original-list" id="home-deep"></ul>
+      </section>
+    </div>
+    <noscript><p><a href="./library.html">打开书架</a>，启用 JavaScript 后可读取书目统计。</p></noscript>
+  </main>
+  <script type="module" src="./home.js"></script>
+</body>
+</html>

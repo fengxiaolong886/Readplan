@@ -1,0 +1,45 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+const require=createRequire(import.meta.url);
+const {chromium}=require('C:/Users/xlfen/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const browser=await chromium.launch({channel:'msedge',headless:true});
+const page=await browser.newPage({viewport:{width:1600,height:1000}});
+const checks=[],errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+const check=(name,ok)=>{assert.ok(ok,name);checks.push(name);};
+try{
+ await page.goto('http://127.0.0.1:5187/?view=classic',{waitUntil:'networkidle'});await page.waitForSelector('#graph[data-rendered=true]');
+ await page.locator('#overview-button').click();
+ check('Dark space scene uses bloom postprocessing',await page.evaluate(()=>window.bookAtlas.getGraph().composer.passes.length===3));
+ const depth=await page.evaluate(()=>{const z=window.bookAtlas.getGraph().nodes.map(n=>n.anchor.position.z);return Math.max(...z)-Math.min(...z);});
+ check('Nodes occupy real depth spanning at least 20 scene units',depth>=20);
+ await page.locator('button[data-mode="chapters"]').click();await page.waitForTimeout(1200);
+ const before=await page.evaluate(()=>window.bookAtlas.getGraph().camera.position.toArray());
+ await page.locator('.graph-label[data-node="ch9"]').click();await page.waitForTimeout(1300);
+ const after=await page.evaluate(()=>window.bookAtlas.getGraph().camera.position.toArray());
+ check('Selecting a chapter flies the camera through the space',Math.hypot(...after.map((x,i)=>x-before[i]))>3);
+ check('Selected chapter keeps its source detail',await page.locator('.detail-title').innerText()==='共生共存的人际网络');
+ check('Focus target is the actual node position',await page.evaluate(()=>{const g=window.bookAtlas.getGraph();return g.controls.target.distanceTo(g.nodes.find(n=>n.id==='ch9').anchor.position)<.25;}));
+ await page.locator('#overview-button').click();await page.locator('#reset-camera').click();await page.waitForTimeout(1200);
+ await page.locator('#cruise-button').click();
+ check('Automatic orbit can be enabled',await page.evaluate(()=>window.bookAtlas.getGraph().controls.autoRotate));
+ const signalBefore=await page.evaluate(()=>window.bookAtlas.getGraph().edges[0].signal.position.toArray());
+ await page.waitForTimeout(300);
+ const signalAfter=await page.evaluate(()=>window.bookAtlas.getGraph().edges[0].signal.position.toArray());
+ check('Light markers move on the relation curves',Math.hypot(...signalAfter.map((x,i)=>x-signalBefore[i]))>.01);
+ await page.locator('#cruise-button').click();check('Automatic orbit can be paused',await page.evaluate(()=>!window.bookAtlas.getGraph().controls.autoRotate));
+ await page.locator('#reset-camera').click();await page.waitForTimeout(1200);
+ await page.screenshot({path:'qa/cosmos-final-desktop.png',fullPage:true});
+ await page.locator('button[data-mode="chapters"]').click();await page.waitForTimeout(1000);
+ const chapterDepth=await page.evaluate(()=>{const z=window.bookAtlas.getGraph().nodes.map(n=>n.anchor.position.z);return Math.max(...z)-Math.min(...z);});
+ check('Chapter mode is a three-dimensional spiral',chapterDepth>15);
+ await page.screenshot({path:'qa/cosmos-final-chapters.png',fullPage:true});
+ await page.locator('button[data-mode="arguments"]').click();await page.waitForTimeout(1000);
+ check('Evidence mode distinguishes dashed reconstruction paths',await page.evaluate(()=>{const es=window.bookAtlas.getGraph().edges;return es.some(e=>e.line.material.isLineDashedMaterial)&&es.some(e=>!e.line.material.isLineDashedMaterial);}));
+ await page.screenshot({path:'qa/cosmos-final-arguments.png',fullPage:true});
+ const reduced=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});await reduced.goto('http://127.0.0.1:5187/?view=classic',{waitUntil:'networkidle'});await reduced.waitForSelector('#graph[data-rendered=true]');
+ check('Reduced motion disables continuous scene animation',await reduced.evaluate(()=>window.bookAtlas.getGraph().reduced&&!window.bookAtlas.getGraph().controls.autoRotate));await reduced.close();
+ check('No browser or shader errors',errors.length===0);
+ const report={passed:checks.length,checks,errors};await writeFile('qa/space-results.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
+}finally{await browser.close();}
+

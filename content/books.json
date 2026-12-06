@@ -1,0 +1,160 @@
+{
+  "china-spirit": {
+    "id": "china-spirit",
+    "title": "中国文化的精神",
+    "shortTitle": "中国文化的精神",
+    "author": "许倬云",
+    "publisher": "九州出版社 / 理想国",
+    "year": "2018",
+    "isbn": "9787510861017",
+    "sourcePath": "data/中国文化的精神/book.json",
+    "packageFolder": "content/chapters/china-spirit",
+    "entry": 1,
+    "units": [
+      {
+        "number": 1,
+        "label": "第一章",
+        "document": "d008"
+      },
+      {
+        "number": 2,
+        "label": "第二章",
+        "document": "d009"
+      },
+      {
+        "number": 3,
+        "label": "第三章",
+        "document": "d010"
+      },
+      {
+        "number": 4,
+        "label": "第四章",
+        "document": "d011"
+      },
+      {
+        "number": 5,
+        "label": "第五章",
+        "document": "d012"
+      },
+      {
+        "number": 6,
+        "label": "第六章",
+        "document": "d013"
+      },
+      {
+        "number": 7,
+        "label": "第七章",
+        "document": "d014"
+      },
+      {
+        "number": 8,
+        "label": "第八章",
+        "document": "d015"
+      },
+      {
+        "number": 9,
+        "label": "第九章",
+        "document": "d016"
+      },
+      {
+        "number": 10,
+        "label": "第十章",
+        "document": "d017"
+      }
+    ]
+  },
+  "tianxia": {
+    "id": "tianxia",
+    "title": "天下格局：文明转换关口的世界",
+    "shortTitle": "天下格局",
+    "author": "许倬云 著述；冯俊文 整理",
+    "publisher": "岳麓书社 · 博集天卷",
+    "year": "2024",
+    "isbn": "9787553819471",
+    "sourcePath": "data/天下格局/book.json",
+    "packageFolder": "content/chapters/tianxia",
+    "entry": 3,
+    "units": [
+      {
+        "number": 1,
+        "label": "序",
+        "document": "d004"
+      },
+      {
+        "number": 2,
+        "label": "导言",
+        "document": "d005"
+      },
+      {
+        "number": 3,
+        "label": "第一讲",
+        "document": "d006"
+      },
+      {
+        "number": 4,
+        "label": "第二讲",
+        "document": "d007"
+      },
+      {
+        "number": 5,
+        "label": "第三讲",
+        "document": "d008"
+      },
+      {
+        "number": 6,
+        "label": "第四讲",
+        "document": "d009"
+      },
+      {
+        "number": 7,
+        "label": "第五讲",
+        "document": "d010"
+      },
+      {
+        "number": 8,
+        "label": "第六讲",
+        "document": "d011"
+      },
+      {
+        "number": 9,
+        "label": "第七讲",
+        "document": "d012"
+      },
+      {
+        "number": 10,
+        "label": "第八讲",
+        "document": "d013"
+      },
+      {
+        "number": 11,
+        "label": "结语",
+        "document": "d014"
+      },
+      {
+        "number": 12,
+        "label": "附录一",
+        "document": "d015"
+      },
+      {
+        "number": 13,
+        "label": "附录二",
+        "document": "d016"
+      },
+      {
+        "number": 14,
+        "label": "附录三",
+        "document": "d017"
+      },
+      {
+        "number": 15,
+        "label": "附录四",
+        "document": "d018"
+      },
+      {
+        "number": 16,
+        "label": "后记",
+        "document": "d019"
+      }
+    ]
+  }
+}
