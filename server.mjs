@@ -47,8 +47,13 @@ async function handleShelf(req, res, pathname, store) {
   } else if (pathname === '/api/shelf' && req.method === 'POST') {
     sendJson(res, 201, await store.add(await readJsonBody(req)));
   } else if (id && req.method === 'PATCH') {
-    const { status } = await readJsonBody(req);
-    sendJson(res, 200, await store.move(id, status));
+    const details = await readJsonBody(req);
+    if (Object.hasOwn(details, 'rating')) {
+      if (Object.hasOwn(details, 'status')) throw new ShelfError(400, '请分别保存评分和阅读状态。');
+      sendJson(res, 200, await store.rate(id, details.rating));
+    } else {
+      sendJson(res, 200, await store.move(id, details.status));
+    }
   } else {
     sendJson(res, 404, { error: '找不到书架入口。' });
   }

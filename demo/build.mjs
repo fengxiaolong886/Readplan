@@ -61,24 +61,20 @@ await writeFile(output + '/chapter-registry.js', [
   'export const librarySources = ' + JSON.stringify({ [id]: { 1: { source, blocks, images: [] } } }),
 ].join(';\n') + ';\n');
 await cp('demo/catalog.js', output + '/reading-2026/catalog.js');
-await mkdir(output + '/reading-2026/guides', { recursive: true });
-await mkdir(output + '/reading-2026/reflections', { recursive: true });
-await writeFile(output + '/reading-2026/guides/map.md',
-  '# '+title+'\n\n## 先看改动留下了什么\n\n划去的桥保存了改变路线的证据，虚线记录今天可行的办法。\n\n## 回到文字\n\n比较两段中描述「黑线」和「虚线」的位置，再读最后一句。\n');
-await writeFile(output + '/reading-2026/reflections/map.json', JSON.stringify({
-  question: '为什么保留已经失效的路线？',
-  writing: '两种线并置，让读者从地图上看见判断发生变化的过程。',
-  limits: '这是一篇原创展示短文，只讨论故事里两人的选择。',
-  positions: [
-    { label: '保留旧线', claim: '旧线可以保存历史证据。', evidence: '桥被洪水冲走后仍留有墨线。', limit: '旧线需要清楚注明已失效。' },
-    { label: '优先突出新线', claim: '地图应让新读者先找到可走的路。', evidence: '小林用虚线标出今天能过河的位置。', limit: '突出新线仍可保留旧线的解释。' },
-  ],
-  disagreement: '两种做法对导航和记录历史的优先次序不同。',
-  persistence: '地图在不同场景里承担不同任务。',
-  conditions: '读者能清楚辨别哪条路线当前可用。',
-  prompt: '你会怎样设计图例，既保留历史又避免误走？',
-  sources: [],
-}));
+const shelfPath = output + '/reading-2026';
+const catalog = JSON.parse(await readFile(shelfPath + '/books.json', 'utf8'));
+catalog.topics.push({ id: 'other', label: '未分类' });
+for (const book of [...catalog.read, ...catalog.wishlist]) {
+  delete book.deepLink;
+  await readFile(shelfPath + '/guides/' + book.id + '.md');
+  JSON.parse(await readFile(shelfPath + '/reflections/' + book.id + '.json', 'utf8'));
+  book.hasGuide = true;
+  book.hasReflection = true;
+}
+await writeFile(shelfPath + '/books.json', JSON.stringify(catalog));
+for (const index of ['covers', 'illustrations']) {
+  await writeFile(shelfPath + '/' + index + '.json', '{}');
+}
 
 async function customize(file, transform) {
   const to = output + '/' + file;
@@ -92,3 +88,6 @@ await customize('app.js', text => text
   .replace("state.tourScope=state.mode==='firstchapter'?", "if(activeBookId==='public-demo'&&state.mode!=='firstchapter')openChapter(1);state.tourScope=state.mode==='firstchapter'?"));
 await customize('reader.html', text => text.replace(/<select id="book-select"[^>]*>[\s\S]*?<\/select>/,
   '<select id="book-select" aria-label="选择书籍"><option value="public-demo">' + title + '</option></select>'));
+
+await customize('index.html', text => text.replace('逐章回看原文与图谱',
+  '完整原文保存在私人书库。<a href="./reader.html?book=public-demo">体验公开样章</a>'));

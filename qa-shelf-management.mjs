@@ -44,6 +44,10 @@ try {
   const newCover = shelf.getByRole('link', { name: /书架验证用书/ }).locator('.book-art');
   assert.equal(await newCover.getAttribute('data-title'), '书架验证用书');
   assert.equal(await newCover.locator('img').count(), 0);
+  const shelfRating = shelf.getByRole('group', { name: '《书架验证用书》评分' });
+  await shelfRating.getByRole('button', { name: '4 星' }).click();
+  await shelfRating.locator('[aria-pressed="true"]').waitFor();
+  assert.equal(await shelfRating.locator('[aria-pressed="true"]').getAttribute('aria-label'), '4 星');
   await count('wishlist', 6);
   await count('guides', 88);
   await home.locator('#home-wishlist').getByText('书架验证用书').waitFor();
@@ -56,6 +60,12 @@ try {
   await shelf.reload();
   await shelf.getByRole('link', { name: /书架验证用书/ }).click();
   await shelf.getByRole('heading', { name: '书架验证用书' }).waitFor();
+  const guideRating = shelf.getByRole('group', { name: '《书架验证用书》评分' });
+  const fourStars = guideRating.getByRole('button', { name: '4 星' });
+  assert.equal(await fourStars.getAttribute('aria-pressed'), 'true');
+  await fourStars.click();
+  await shelf.getByText('已清除《书架验证用书》的评分。').waitFor();
+  assert.equal(await guideRating.locator('[aria-pressed="true"]').count(), 0);
   await shelf.getByText('这本书还没有导读和思考内容。').waitFor();
   await shelf.getByRole('button', { name: '标为已读', exact: true }).click();
   await shelf.getByRole('button', { name: '移回待读' }).waitFor();

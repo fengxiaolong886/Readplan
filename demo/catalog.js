@@ -1,19 +1,37 @@
 const key = 'shumai.public.shelf.v1';
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(key) : null;
-const reader = './reader.html?book=public-demo';
-const seed = {
-  topics: [{ id: 'demo', label: '示例读物' }, { id: 'other', label: '未分类' }],
-  read: [{ id: 'map', title: '给旧地图画一个新标记', author: '书脉展示样章', topic: 'demo', deepLink: reader, hasGuide: true, hasReflection: true }],
-  wishlist: [{ id: 'river', title: '循着河岸走', author: '示例书目', topic: 'demo' }],
-};
+const seedUrl = new URL('./books.json', import.meta.url);
 
 export function normalizeBookText(value) {
   return value.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu, '');
 }
 
 export async function loadShelf() {
-  try { return JSON.parse(localStorage.getItem(key)) ?? structuredClone(seed); }
-  catch { return structuredClone(seed); }
+  const response = await fetch(seedUrl, { cache: 'no-cache' });
+  if (!response.ok) throw new Error('书目加载失败');
+  const seed = await response.json();
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(key)); }
+  catch { return seed; }
+  if (!Array.isArray(saved?.read) || !Array.isArray(saved?.wishlist)) return seed;
+  const books = new Map([...seed.read, ...seed.wishlist].map(book => [book.id, book]));
+  const result = { topics: seed.topics, read: [], wishlist: [] };
+  for (const status of ['read', 'wishlist']) {
+    for (const item of saved[status]) {
+      if (item.id === 'map' || item.id === 'river') continue;
+      const original = books.get(item.id);
+      if (original) {
+        result[status].push({ ...original, rating: item.rating ?? null });
+        books.delete(item.id);
+      } else {
+        result[status].push({ ...item, topic: item.topic === 'demo' ? 'other' : item.topic });
+      }
+    }
+  }
+  for (const status of ['read', 'wishlist']) {
+    result[status].push(...seed[status].filter(book => books.has(book.id)));
+  }
+  return result;
 }
 
 export async function updateShelf(method, data, bookId) {

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>思想宇宙 · 书脉</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./reading-theme.css">
+  <link rel="stylesheet" href="./cosmos.css">
+  <link rel="stylesheet" href="./universe.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body class="universe">
+  <header class="atlas-header">
+    <nav class="universe-shell" aria-label="主导航">
+      <a class="atlas-brand" href="./"><img src="./mark.svg" alt="" width="27" height="27">书脉</a>
+      <a href="./library.html">书架</a>
+      <a href="./universe.html" aria-current="page">思想宇宙</a>
+    </nav>
+  </header>
+  <main class="universe-shell">
+    <header class="universe-intro">
+      <h1>思想宇宙</h1>
+      <p>从一个问题出发，在书与书之间追查观点、证据和分歧。</p>
+    </header>
+    <nav id="topics" aria-label="研究主题"></nav>
+    <div class="universe-layout">
+      <section aria-label="思想图谱">
+        <label class="node-search">查找当前主题节点 <input id="node-search" type="search" placeholder="书名、作者或概念"></label>
+        <div id="graph" class="graph">
+          <p id="graph-loading" class="graph-loading">正在加载三维图谱…</p>
+          <div id="graph-labels" class="graph-labels"></div>
+        </div>
+        <div class="map-controls" aria-label="图谱视角">
+          <button id="zoom-in" type="button">放大</button>
+          <button id="zoom-out" type="button">缩小</button>
+          <button id="reset-view" type="button">复位</button>
+          <span>拖动旋转 · 实线对应书内论述 · 虚线为分析或待验证</span>
+        </div>
+        <ul id="node-list" class="node-list" aria-label="可选节点"></ul>
+      </section>
+      <aside class="universe-panel" aria-label="节点和关系详情">
+        <div id="detail" aria-live="polite"></div>
+        <h2>关联证据</h2>
+        <ul id="relation-list" class="relation-list"></ul>
+      </aside>
+    </div>
+    <section class="universe-panel research-panel" aria-labelledby="research-title">
+      <header>
+        <h2 id="research-title">我的思想档案</h2>
+        <p>每次保存都会新增一版。档案保存在当前浏览器，支持导出和导入备份。</p>
+      </header>
+      <form id="question-form">
+        <label for="question">长期研究问题</label>
+        <div class="form-row"><input id="question" required maxlength="160"><button type="submit">新增问题</button></div>
+      </form>
+      <form id="view-form" hidden>
+        <label for="saved-question">选择已记录的问题</label>
+        <select id="saved-question"></select>
+        <label for="view">我的观点</label>
+        <textarea id="view" required maxlength="4000" rows="4"></textarea>
+        <label for="evidence">关联证据（选填）</label>
+        <select id="evidence"></select>
+        <button type="submit">保存观点版本</button>
+      </form>
+      <ol id="history" aria-label="观点历史"></ol>
+      <div class="form-row archive-actions">
+        <button id="export" type="button">导出 JSON</button>
+        <label for="import">导入 JSON</label><input id="import" type="file" accept=".json,application/json">
+      </div>
+      <p id="archive-status" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="./universe/app.js"></script>
+</body>
+</html>

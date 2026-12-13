@@ -1,0 +1,469 @@
+{
+  "topics": [
+    {
+      "id": "literature",
+      "label": "文学与故事"
+    },
+    {
+      "id": "history",
+      "label": "历史与文明"
+    },
+    {
+      "id": "society",
+      "label": "经济与公共议题"
+    },
+    {
+      "id": "ideas",
+      "label": "思想、科学与生活"
+    }
+  ],
+  "read": [
+    {
+      "id": "01",
+      "title": "置身事内",
+      "topic": "society"
+    },
+    {
+      "id": "02",
+      "title": "经济学的思维方式",
+      "topic": "society"
+    },
+    {
+      "id": "03",
+      "title": "万历十五年",
+      "topic": "history"
+    },
+    {
+      "id": "04",
+      "title": "人类简史",
+      "topic": "history"
+    },
+    {
+      "id": "05",
+      "title": "纳瓦尔宝典",
+      "topic": "ideas"
+    },
+    {
+      "id": "06",
+      "title": "追风筝的人",
+      "topic": "literature"
+    },
+    {
+      "id": "07",
+      "title": "百年孤独",
+      "topic": "literature"
+    },
+    {
+      "id": "08",
+      "title": "战争与和平",
+      "topic": "literature"
+    },
+    {
+      "id": "09",
+      "title": "万古江河",
+      "topic": "history"
+    },
+    {
+      "id": "10",
+      "title": "乡土中国",
+      "topic": "society"
+    },
+    {
+      "id": "11",
+      "title": "悉达多",
+      "topic": "literature"
+    },
+    {
+      "id": "12",
+      "title": "局外人",
+      "topic": "literature"
+    },
+    {
+      "id": "13",
+      "title": "历史深处的忧虑",
+      "topic": "society"
+    },
+    {
+      "id": "14",
+      "title": "法治的细节",
+      "topic": "society"
+    },
+    {
+      "id": "15",
+      "title": "杀死一只知更鸟",
+      "topic": "literature"
+    },
+    {
+      "id": "16",
+      "title": "了不起的盖茨比",
+      "topic": "literature"
+    },
+    {
+      "id": "17",
+      "title": "公正该如何做是好",
+      "topic": "society"
+    },
+    {
+      "id": "18",
+      "title": "偷书贼",
+      "topic": "literature"
+    },
+    {
+      "id": "19",
+      "title": "沉思录",
+      "topic": "ideas"
+    },
+    {
+      "id": "20",
+      "title": "万物简史",
+      "topic": "ideas"
+    },
+    {
+      "id": "21",
+      "title": "耶路撒冷三千年",
+      "topic": "history"
+    },
+    {
+      "id": "22",
+      "title": "现代中国的形成",
+      "topic": "history"
+    },
+    {
+      "id": "23",
+      "title": "通往奴役之路",
+      "topic": "society"
+    },
+    {
+      "id": "24",
+      "title": "“十五五”与2035中国",
+      "topic": "society"
+    },
+    {
+      "id": "25",
+      "title": "动物农场",
+      "topic": "literature"
+    },
+    {
+      "id": "26",
+      "title": "资本主义与历史学家",
+      "topic": "history"
+    },
+    {
+      "id": "27",
+      "title": "我们仨",
+      "topic": "literature"
+    },
+    {
+      "id": "28",
+      "title": "窄门",
+      "topic": "literature"
+    },
+    {
+      "id": "29",
+      "title": "荒原狼",
+      "topic": "literature"
+    },
+    {
+      "id": "30",
+      "title": "被讨厌的勇气",
+      "topic": "ideas"
+    },
+    {
+      "id": "31",
+      "title": "近代中国的新陈代谢",
+      "topic": "history"
+    },
+    {
+      "id": "32",
+      "title": "你当像鸟飞往你的山",
+      "topic": "literature"
+    },
+    {
+      "id": "33",
+      "title": "我的阿勒泰",
+      "topic": "literature"
+    },
+    {
+      "id": "34",
+      "title": "国家为什么会失败",
+      "topic": "society"
+    },
+    {
+      "id": "35",
+      "title": "嫌疑人X的献身",
+      "topic": "literature"
+    },
+    {
+      "id": "36",
+      "title": "沧浪之水",
+      "topic": "literature"
+    },
+    {
+      "id": "37",
+      "title": "明朝那些事",
+      "topic": "history"
+    },
+    {
+      "id": "38",
+      "title": "卡拉马佐夫兄弟",
+      "topic": "literature"
+    },
+    {
+      "id": "39",
+      "title": "静静的顿河",
+      "topic": "literature"
+    },
+    {
+      "id": "40",
+      "title": "小王子",
+      "topic": "literature"
+    },
+    {
+      "id": "41",
+      "title": "中国历代政治得失",
+      "topic": "history"
+    },
+    {
+      "id": "42",
+      "title": "解忧杂货店",
+      "topic": "literature"
+    },
+    {
+      "id": "43",
+      "title": "边城",
+      "topic": "literature"
+    },
+    {
+      "id": "44",
+      "title": "额尔古纳河右岸",
+      "topic": "literature"
+    },
+    {
+      "id": "45",
+      "title": "人类群星闪耀时",
+      "topic": "history"
+    },
+    {
+      "id": "46",
+      "title": "围城",
+      "topic": "literature"
+    },
+    {
+      "id": "47",
+      "title": "一句顶一万句",
+      "topic": "literature"
+    },
+    {
+      "id": "48",
+      "title": "空谷幽兰",
+      "topic": "ideas"
+    },
+    {
+      "id": "49",
+      "title": "活山",
+      "topic": "literature"
+    },
+    {
+      "id": "50",
+      "title": "岛上书店",
+      "topic": "literature"
+    },
+    {
+      "id": "51",
+      "title": "人生",
+      "topic": "literature"
+    },
+    {
+      "id": "52",
+      "title": "许倬云问学记",
+      "topic": "ideas"
+    },
+    {
+      "id": "53",
+      "title": "尘埃落定",
+      "topic": "literature"
+    },
+    {
+      "id": "54",
+      "title": "极简藏传佛教史",
+      "topic": "ideas"
+    },
+    {
+      "id": "55",
+      "title": "繁花",
+      "topic": "literature"
+    },
+    {
+      "id": "56",
+      "title": "文城",
+      "topic": "literature"
+    },
+    {
+      "id": "57",
+      "title": "大地中国",
+      "topic": "history"
+    },
+    {
+      "id": "58",
+      "title": "远山淡影",
+      "topic": "literature"
+    },
+    {
+      "id": "59",
+      "title": "画说大唐",
+      "topic": "history"
+    },
+    {
+      "id": "60",
+      "title": "1984",
+      "topic": "literature"
+    },
+    {
+      "id": "61",
+      "title": "画说大宋",
+      "topic": "history"
+    },
+    {
+      "id": "62",
+      "title": "白夜行",
+      "topic": "literature"
+    },
+    {
+      "id": "63",
+      "title": "西线无战事",
+      "topic": "literature"
+    },
+    {
+      "id": "64",
+      "title": "长恨歌",
+      "topic": "literature"
+    },
+    {
+      "id": "65",
+      "title": "县乡中国",
+      "topic": "society"
+    },
+    {
+      "id": "66",
+      "title": "鬼吹灯",
+      "topic": "literature"
+    },
+    {
+      "id": "67",
+      "title": "经纬华夏",
+      "topic": "history"
+    },
+    {
+      "id": "68",
+      "title": "贫穷的本质",
+      "topic": "society"
+    },
+    {
+      "id": "69",
+      "title": "2001太空漫游",
+      "topic": "literature"
+    },
+    {
+      "id": "70",
+      "title": "平面国",
+      "topic": "literature"
+    },
+    {
+      "id": "71",
+      "title": "康熙的红票",
+      "topic": "history"
+    },
+    {
+      "id": "72",
+      "title": "中国文化的精神",
+      "deepLink": "../reader.html?book=china-spirit",
+      "topic": "history"
+    },
+    {
+      "id": "73",
+      "title": "天下格局",
+      "deepLink": "../reader.html?book=tianxia",
+      "topic": "history"
+    },
+    {
+      "id": "74",
+      "title": "世界何以至此",
+      "topic": "history"
+    },
+    {
+      "id": "75",
+      "title": "战争，战争，战争",
+      "topic": "literature"
+    },
+    {
+      "id": "76",
+      "title": "钟鼓楼",
+      "topic": "literature"
+    },
+    {
+      "id": "77",
+      "title": "棉花帝国",
+      "topic": "history"
+    },
+    {
+      "id": "78",
+      "title": "人生海海",
+      "topic": "literature"
+    },
+    {
+      "id": "79",
+      "title": "有一种战犯叫参谋",
+      "aliases": [
+        "有一类战犯叫参谋"
+      ],
+      "topic": "history"
+    },
+    {
+      "id": "80",
+      "title": "荒诞医学史",
+      "topic": "history"
+    },
+    {
+      "id": "81",
+      "title": "1493物种大交换开创的世界史",
+      "topic": "history"
+    },
+    {
+      "id": "82",
+      "title": "千里江山图",
+      "topic": "literature"
+    },
+    {
+      "id": "83",
+      "title": "冬牧场",
+      "topic": "literature"
+    }
+  ],
+  "wishlist": [
+    {
+      "id": "84",
+      "title": "大汉帝国在巴蜀",
+      "topic": "history"
+    },
+    {
+      "id": "85",
+      "title": "汴京之围",
+      "topic": "history"
+    },
+    {
+      "id": "86",
+      "title": "财富之城",
+      "topic": "history"
+    },
+    {
+      "id": "87",
+      "title": "1453",
+      "topic": "history"
+    },
+    {
+      "id": "88",
+      "title": "银元时代生活史",
+      "topic": "history"
+    }
+  ]
+}

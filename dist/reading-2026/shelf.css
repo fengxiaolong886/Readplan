@@ -16,6 +16,17 @@ a { color: var(--link); text-underline-offset: .24em; }
 main { width: min(100% - 2.25rem, 46rem); margin-inline: auto; }
 .reader-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; font-size: .9rem; border-bottom: 1px solid var(--border); padding-bottom: .75rem; }
 .reader-move { margin-inline-start: auto; }
+.book-rating { display: flex; width: 100%; max-width: 8.5rem; justify-content: center; }
+.book-rating button {
+  flex: 1; min-width: 0; min-height: 1.65rem; padding: 0;
+  border: 0; border-radius: .2rem; background: transparent; color: var(--muted);
+  font: 1rem/1 system-ui, sans-serif; cursor: pointer;
+}
+.book-rating button:is(:hover, :focus-visible),
+.book-rating button[aria-pressed="true"],
+.book-rating button:has(~ button[aria-pressed="true"]) { color: #f2ce81; }
+#reader-rating:not(:empty) { display: flex; align-items: center; gap: .6rem; }
+#reader-rating:not(:empty)::before { content: "我的评分"; color: var(--muted); font-size: .9rem; }
 main { padding-block: clamp(1.4rem, 5vw, 3rem) 4rem; }
 h1 { font-size: clamp(1.75rem, 5vw, 2.55rem); font-weight: 500; line-height: 1.35; margin: 0 0 1.2rem; }
 h2 { font-size: 1.25rem; font-weight: 500; margin-block: 1.9rem .5rem; }

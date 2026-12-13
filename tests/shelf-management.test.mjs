@@ -36,6 +36,11 @@ try {
   assert.equal(initial.read.length, 83);
   assert.equal(initial.wishlist.length, 5);
   assert.ok(initial.wishlist.find(book => book.id === '84').hasReflection);
+  assert.equal(initial.wishlist.find(book => book.id === '84').rating, null);
+  assert.equal((await change(url + '/84', 'PATCH', { rating: 5 })).status, 200);
+  for (const rating of [0, 6, 2.5, '4']) {
+    assert.equal((await change(url + '/84', 'PATCH', { rating })).status, 400);
+  }
 
   const moved = await change(url + '/84', 'PATCH', { status: 'read' });
   assert.equal(moved.status, 200);
@@ -61,6 +66,10 @@ try {
   url = await start();
   const saved = await (await fetch(url)).json();
   assert.ok(saved.read.some(book => book.id === '84'));
+  assert.equal(saved.read.find(book => book.id === '84').rating, 5);
+  const cleared = await (await change(url + '/84', 'PATCH', { rating: null })).json();
+  assert.equal(cleared.read.find(book => book.id === '84').rating, null);
+  assert.equal((await change(url + '/missing', 'PATCH', { rating: 3 })).status, 404);
   const added = saved.wishlist.find(book => book.id === bookId);
   assert.equal(added.title, '动态书架测试');
   assert.equal(added.author, '测试作者');

@@ -65,6 +65,49 @@ async function moveBook(book, nextStatus, button, feedback, onSuccess) {
   }
 }
 
+function bookRating(book, feedback) {
+  const group = document.createElement('div');
+  group.className = 'book-rating';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', '《' + book.title + '》评分');
+  const buttons = Array.from({ length: 5 }, (_, index) => {
+    const stars = index + 1;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', stars + ' 星');
+    button.addEventListener('click', async () => {
+      if (saving) return;
+      saving = true;
+      const next = book.rating === stars ? null : stars;
+      group.setAttribute('aria-busy', 'true');
+      try {
+        await updateShelf('PATCH', { rating: next }, book.id);
+        book.rating = next;
+        render();
+        showMessage(feedback, next === null ? '已清除《' + book.title + '》的评分。' : '《' + book.title + '》已评为 ' + next + ' 星。');
+      } catch (error) {
+        showMessage(feedback, error.message || '未能保存评分，请重试。', true);
+      } finally {
+        group.removeAttribute('aria-busy');
+        saving = false;
+      }
+    });
+    return button;
+  });
+  function render() {
+    buttons.forEach((button, index) => {
+      const stars = index + 1;
+      const selected = book.rating === stars;
+      button.textContent = stars <= book.rating ? '★' : '☆';
+      button.setAttribute('aria-pressed', String(selected));
+      button.title = selected ? '再次点击清除评分' : '评为 ' + stars + ' 星';
+    });
+  }
+  group.append(...buttons);
+  render();
+  return { group, render };
+}
+
 function renderList(key, books, onMove, addedId) {
   const list = document.querySelector('#' + key + '-list');
   document.querySelector('#' + key + '-section').hidden = books.length === 0;
@@ -98,6 +141,7 @@ function renderList(key, books, onMove, addedId) {
     }
     item.append(title);
     if (book.deepLink) item.append(link('原文精读', book.deepLink));
+    item.append(bookRating(book, shelfFeedback).group);
     if (key === 'wishlist') {
       const button = document.createElement('button');
       button.type = 'button';
@@ -272,12 +316,17 @@ async function showGuide(book, unread) {
   }
   const move = document.querySelector('#reader-move');
   const feedback = document.querySelector('#reader-feedback');
+  const rating = bookRating(book, feedback);
+  document.querySelector('#reader-rating').append(rating.group);
   const renderStatus = () => {
     readerStatus.textContent = unread ? '待读' : '已读';
     move.textContent = unread ? '标为已读' : '移回待读';
   };
   const syncStatus = catalog => {
     unread = catalog.wishlist.some(item => item.id === book.id);
+    const updated = [...catalog.read, ...catalog.wishlist].find(item => item.id === book.id);
+    if (updated) book.rating = updated.rating;
+    rating.render();
     renderStatus();
   };
   move.hidden = false;

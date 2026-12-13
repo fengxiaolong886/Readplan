@@ -20,10 +20,10 @@ async function readState(file) {
     if (!Array.isArray(state.added) || !state.statuses || typeof state.statuses !== 'object') {
       throw new Error('Invalid shelf state');
     }
-    return state;
+    return { ...state, ratings: state.ratings ?? {} };
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    return { added: [], statuses: {} };
+    return { added: [], statuses: {}, ratings: {} };
   }
 }
 
@@ -51,6 +51,7 @@ function compile({ seed, state, guides, reflections }) {
     shelf[status].push({
       ...book,
       topic: book.topic ?? 'other',
+      rating: state.ratings[book.id] ?? null,
       hasGuide: guides.has(book.id),
       hasReflection: reflections.has(book.id),
     });
@@ -112,6 +113,19 @@ export function createShelfStore(dataRoot, file) {
           throw new ShelfError(404, '找不到这本书。');
         }
         state.statuses[id] = status;
+        return id;
+      });
+    },
+    rate(id, rating) {
+      if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+        throw new ShelfError(400, '请选择 1 到 5 星，或清除评分。');
+      }
+      return mutate((state, shelf) => {
+        if (![...shelf.read, ...shelf.wishlist].some(book => book.id === id)) {
+          throw new ShelfError(404, '找不到这本书。');
+        }
+        if (rating === null) delete state.ratings[id];
+        else state.ratings[id] = rating;
         return id;
       });
     },

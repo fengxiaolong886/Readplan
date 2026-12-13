@@ -12,8 +12,8 @@ const GROUP_POS={g1:[-9,3.4,0],g2:[-1,4.4,-12],g3:[9,-.8,-3.5]};
 const vScratch=new THREE.Vector3();
 
 export class BookGraph{
-  constructor(container,labelContainer,onSelect){
-    this.container=container;this.labelContainer=labelContainer;this.onSelect=onSelect;
+  constructor(container,labelContainer,onSelect,onEdgeSelect){
+    this.container=container;this.labelContainer=labelContainer;this.onSelect=onSelect;this.onEdgeSelect=onEdgeSelect;
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.mobileLayout=container.clientWidth<560;this.nodes=[];this.edges=[];
     this.selected='root';this.flat=false;this.targetCamera=null;this.frame=0;this.ready=false;
@@ -42,7 +42,15 @@ export class BookGraph{
     this.composer.addPass(this.bloom);this.composer.addPass(new OutputPass());
     this.ray=new THREE.Raycaster();this.pointer=new THREE.Vector2();this.pointerDown=null;
     this.renderer.domElement.addEventListener('pointerdown',e=>{this.pointerDown=[e.clientX,e.clientY];});
-    this.renderer.domElement.addEventListener('pointerup',e=>{if(!this.pointerDown||Math.hypot(e.clientX-this.pointerDown[0],e.clientY-this.pointerDown[1])>5)return;const hit=this.pick(e);if(hit)this.onSelect(hit.id);});
+    this.renderer.domElement.addEventListener('pointerup',e=>{
+      if(!this.pointerDown||Math.hypot(e.clientX-this.pointerDown[0],e.clientY-this.pointerDown[1])>5)return;
+      const hit=this.pick(e);
+      if(hit)this.onSelect(hit.id);
+      else if(this.onEdgeSelect){
+        const line=this.ray.intersectObjects(this.edges.map(edge=>edge.line),false)[0]?.object;
+        if(line)this.onEdgeSelect(this.edges.find(edge=>edge.line===line).id);
+      }
+    });
     this.renderer.domElement.addEventListener('pointermove',e=>{this.renderer.domElement.style.cursor=this.pick(e)?'pointer':'grab';});
     this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(container);
     this.timer=new THREE.Timer();this.timer.connect(document);
