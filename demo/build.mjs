@@ -80,14 +80,22 @@ async function customize(file, transform) {
   const to = output + '/' + file;
   await writeFile(to, transform(await readFile(to, 'utf8')));
 }
-await customize('chapter-content.js', text => text.replace("activeBookId='china-spirit'", "activeBookId='public-demo'"));
-await customize('app.js', text => text
-  .replace("let chapterPackages=libraryPackages['china-spirit'];", "let chapterPackages=libraryPackages['public-demo'];")
-  .replace("initialBook:'china-spirit'", "initialBook:'public-demo'")
-  .replace("'16篇已接入原文':'十章已接入原文'", "'16篇已接入原文':'示例样章已接入'")
-  .replace("state.tourScope=state.mode==='firstchapter'?", "if(activeBookId==='public-demo'&&state.mode!=='firstchapter')openChapter(1);state.tourScope=state.mode==='firstchapter'?"));
-await customize('reader.html', text => text.replace(/<select id="book-select"[^>]*>[\s\S]*?<\/select>/,
-  '<select id="book-select" aria-label="选择书籍"><option value="public-demo">' + title + '</option></select>'));
 
+for (const asset of ['cloud.js','merge.js','cloud.css']) await cp('demo/'+asset,output+'/'+asset);
+for (const page of ['index','library','reader','universe']) {
+  await customize(page+'.html',text=>text.replace('</head>','<link rel="stylesheet" href="./cloud.css"></head>'));
+}
+await customize('chapter-registry.js',text=>text+
+  "\nimport * as cloud from './cloud.js';\n"+
+  "export const privateReader = cloud.connected ? await cloud.asset('reader') : null;\n"+
+  "if(privateReader){ Object.assign(libraryBooks,privateReader.libraryBooks); Object.assign(libraryPackages,privateReader.libraryPackages); Object.assign(librarySources,privateReader.librarySources); }\n");
+await customize('chapter-content.js',text=>text.replace("activeBookId='china-spirit'","activeBookId='public-demo'"));
+await customize('app.js',text=>"import {privateReader} from './chapter-registry.js';\n"+text
+  .replace("let chapterPackages=libraryPackages['china-spirit'];","let chapterPackages=libraryPackages['public-demo'];")
+  .replace("initialBook:'china-spirit'", "initialBook:'public-demo'")
+  .replace(/const rows=await fetch\('\.\/tianxia-extras\.json'.*/, "const rows=privateReader.extras;")
+  .replace("const initialBook=", "document.querySelector('#book-select').replaceChildren(...Object.values(libraryBooks).map(book=>new Option(book.title,book.id)));\nconst initialBook=")
+  .replace("'16篇已接入原文':'十章已接入原文'", "'16篇已接入原文':bookId==='public-demo'?'示例样章已接入':'十章已接入原文'")
+  .replace("state.tourScope=state.mode==='firstchapter'?", "if(activeBookId==='public-demo'&&state.mode!=='firstchapter')openChapter(1);state.tourScope=state.mode==='firstchapter'?"));
 await customize('index.html', text => text.replace('逐章回看原文与图谱',
-  '完整原文保存在私人书库。<a href="./reader.html?book=public-demo">体验公开样章</a>'));
+  '连接 GitHub 后可读完整原文。<a href="./reader.html?book=public-demo">体验公开样章</a>'));

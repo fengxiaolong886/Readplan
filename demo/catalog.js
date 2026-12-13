@@ -1,3 +1,4 @@
+import * as cloud from '../cloud.js';
 const key = 'shumai.public.shelf.v1';
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(key) : null;
 const seedUrl = new URL('./books.json', import.meta.url);
@@ -10,6 +11,13 @@ export async function loadShelf() {
   const response = await fetch(seedUrl, { cache: 'no-cache' });
   if (!response.ok) throw new Error('书目加载失败');
   const seed = await response.json();
+  if (cloud.connected) {
+    for (const book of [...seed.read, ...seed.wishlist]) {
+      const id = {'72':'china-spirit','73':'tianxia'}[book.id];
+      if (id) book.deepLink = './reader.html?book='+id;
+    }
+    return cloud.privateShelf(seed);
+  }
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); }
   catch { return seed; }
@@ -59,12 +67,17 @@ export async function updateShelf(method, data, bookId) {
       }
     }
   } else throw new Error('不支持的书架操作');
-  localStorage.setItem(key, JSON.stringify(shelf));
+  if (cloud.connected) {
+    if (method === 'POST') cloud.change('book:'+bookId,shelf.wishlist.at(-1));
+    else if (Object.hasOwn(data,'rating')) cloud.change('rating:'+bookId,data.rating);
+    else cloud.change('status:'+bookId,data.status);
+  } else localStorage.setItem(key, JSON.stringify(shelf));
   channel?.postMessage('updated');
   return method === 'POST' ? { bookId } : shelf;
 }
 
 export function watchShelf(refresh) {
+  window.addEventListener('shumai-pulled', refresh);
   channel?.addEventListener('message', refresh);
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
 }

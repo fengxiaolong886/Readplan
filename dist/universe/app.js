@@ -1,3 +1,4 @@
+import * as cloud from '../cloud.js';
 import { research, closeReadings, comparisons } from './research.js';
 import { themes, nodes, relations } from './data.js';
 import { forTheme, addQuestion, saveView, restoreArchive } from './model.js';
@@ -168,7 +169,7 @@ const questionPicker = $('#saved-question');
 const evidencePicker = $('#evidence');
 const message = text => { $('#archive-status').textContent = text; };
 try {
-  const stored = localStorage.getItem(storageKey);
+  const stored = cloud.connected ? JSON.stringify({version:1,questions:cloud.archive()}) : localStorage.getItem(storageKey);
   if (stored) questions = restoreArchive(JSON.parse(stored));
 } catch { message('未能读取浏览器中的档案。可以使用备份恢复。'); }
 
@@ -200,7 +201,8 @@ function drawQuestions(id) {
 }
 
 function saveArchive(next, id, confirmation) {
-  localStorage.setItem(storageKey, JSON.stringify({ version: 1, questions: next }));
+  if (cloud.connected) cloud.saveQuestions(next);
+  else localStorage.setItem(storageKey, JSON.stringify({ version: 1, questions: next }));
   questions = next;
   drawQuestions(id);
   message(confirmation);
@@ -253,3 +255,26 @@ $('#import').addEventListener('change', async event => {
   finally { control.value = ''; }
 });
 drawQuestions();
+
+if (cloud.connected) {
+  document.querySelector('.research-panel header p').textContent = '每次保存都会新增一版，并自动同步到私人仓库。';
+  window.addEventListener('shumai-pulled', () => {
+    const updated = cloud.archive();
+    if (JSON.stringify(updated) === JSON.stringify(questions)) return;
+    const selected = questions.find(q => q.id === questionPicker.value);
+    const draft = $('#view').value;
+    const evidence = evidencePicker.value;
+    const editing = draft !== (selected?.versions.at(-1)?.text ?? '') ||
+      evidence !== (selected?.versions.at(-1)?.evidence[0] ?? '');
+    questions = updated;
+    drawQuestions(questions.find(q => q.title === selected?.title)?.id);
+    if (editing) {
+      $('#view').value = draft;
+      evidencePicker.value = evidence;
+      message('已合并其他设备的观点，保留当前草稿。');
+    }
+  });
+}
+
+$('#question').disabled=false;
+$('#question-form button').disabled=false;

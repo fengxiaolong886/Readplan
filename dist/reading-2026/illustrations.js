@@ -1,10 +1,11 @@
+import * as cloud from '../cloud.js';
 const section = document.querySelector('#illustrations');
 const dialog = document.querySelector('#illustration-dialog');
 const enlarged = dialog.querySelector('img');
 const enlargedCaption = dialog.querySelector('figcaption');
 
 function renderImage(image, label, index) {
-  const src = new URL('../' + image.url, import.meta.url).href;
+  const src = image.url.startsWith('data:image/') ? image.url : new URL('../' + image.url, import.meta.url).href;
   const caption = image.caption.replace('（相邻正文见下方）', '');
   const figure = document.createElement('figure');
   const button = document.createElement('button');
@@ -29,9 +30,10 @@ function renderImage(image, label, index) {
 
 export async function showIllustrations(bookId) {
   try {
-    const response = await fetch(new URL('./illustrations.json', import.meta.url));
-    if (!response.ok) return;
-    const book = (await response.json())[bookId];
+    const index = cloud.connected
+      ? await cloud.asset('images-' + bookId)
+      : await fetch(new URL('./illustrations.json', import.meta.url)).then(response => response.json());
+    const book = index?.[bookId];
     if (!book) return;
     const total = book.chapters.reduce((sum, chapter) => sum + chapter.images.length, 0);
     document.querySelector('#illustrations-summary').textContent = total

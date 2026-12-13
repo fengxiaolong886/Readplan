@@ -167,3 +167,11 @@ npm run content:new -- --id china-spirit-02 --book china-spirit --source "data/�
 
 提取工具：`tools/extract_epub.py`，使用 Python 标准库。运行方式见提取说明。
 
+
+## 跨设备私人书库
+
+GitHub Pages 的「连接 GitHub」使用仅限 Readplan-private 的 GitHub 细粒度个人访问令牌，Contents 需要读写权限。各设备独立授权，令牌存在当前标签页的 sessionStorage 中。退出会清除该标签页的令牌。已合并的档案与待同步修改保留在浏览器本地缓存中，请在个人设备上使用。原有未登录书架与登录后的缓存分开保存，首次连接时合并该站点当前浏览器的原有资料。localhost 和 GitHub Pages 是不同的浏览器来源，旧思想档案可用页面的 JSON 导出、导入迁移。
+
+私有仓库 mobile/sync.json 保存新增书目、已读状态、星级、导读段落位置、精读章节和研究问题及观点版本。客户端用 GitHub Contents API 读取并按文件 SHA 提交，冲突会重新取回合并。不同字段独立更新，同一字段按设备时间取最新值。观点按问题标题合并、按版本去重。切回页面、恢复网络、在前台每分钟以及保存后都会尝试同步。离开设备前可在同步面板点击立即同步。精读自测草稿和疑问仅在本机保存。
+
+在有完整书脉资料的工作区，运行 node tools/pack-private.mjs 生成相邻 Readplan-private 私有仓库的 mobile/ 资源包。脚本只在首次创建时写入 sync.json。私有包需由私有仓库单独提交。公开构建使用 node demo/build.mjs。node tests/cloud.test.mjs 检查合并逻辑，node qa-cloud.mjs 使用本地私有资源和模拟的 GitHub 接口验证两设备流程。

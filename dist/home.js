@@ -68,6 +68,13 @@ function renderStatus(read, wishlist) {
 
 function renderOverview(books) {
   const allBooks = [...books.read, ...books.wishlist];
+  const last = allBooks.find(book => book.id === books.lastBook);
+  if (last) {
+    const resume = document.createElement('a');
+    resume.href = shelfLink({book:last.id});
+    resume.textContent = '继续阅读《'+last.title+'》';
+    document.querySelector('.introduction p').replaceChildren(resume);
+  }
   const originals = allBooks.filter(book => book.deepLink);
   const totals = {
     read: books.read.length,

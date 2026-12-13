@@ -1,3 +1,4 @@
+import * as cloud from '../cloud.js';
 import { showReflection } from './reflection.js';
 import { showIllustrations } from './illustrations.js';
 import { loadShelf, normalizeBookText, updateShelf, watchShelf } from './catalog.js';
@@ -20,6 +21,10 @@ let covers = {};
 
 async function loadCovers() {
   try {
+    if (cloud.connected) {
+      covers = await cloud.asset('covers') ?? {};
+      return;
+    }
     const response = await fetch(new URL('./covers.json', import.meta.url));
     if (response.ok) covers = await response.json();
   } catch { /* Books retain readable covers when the optional index is unavailable. */ }
@@ -299,6 +304,21 @@ function renderMarkdown(markdown) {
   guide.replaceChildren(fragment);
 }
 
+function followGuide(id) {
+  const parts = [...guide.children];
+  const saved = cloud.progress(id);
+  if (!location.hash && saved > 0) parts[saved]?.scrollIntoView();
+  let timer;
+  function remember() {
+    const index = parts.findIndex(part => part.getBoundingClientRect().bottom > 70);
+    if (index >= 0) cloud.change('position:'+id, index);
+  }
+  window.addEventListener('scroll', () => {
+    clearTimeout(timer);
+    timer = setTimeout(remember, 900);
+  }, {passive:true});
+}
+
 async function showGuide(book, unread) {
   shelf.hidden = true;
   reader.hidden = false;
@@ -333,6 +353,7 @@ async function showGuide(book, unread) {
   move.addEventListener('click', () => {
     void moveBook(book, unread ? 'read' : 'wishlist', move, feedback, syncStatus);
   });
+  if (cloud.connected) cloud.change('lastBook', book.id);
   renderStatus();
   watchShelf(async () => {
     try { syncStatus(await loadShelf()); } catch { /* Keep the last loaded status visible. */ }
@@ -358,6 +379,7 @@ async function showGuide(book, unread) {
     const response = await fetch(new URL('./guides/' + book.id + '.md', import.meta.url));
     if (!response.ok) throw new Error('Guide unavailable');
     renderMarkdown(await response.text());
+    if (cloud.connected) followGuide(book.id);
     renderStatus();
   } catch {
     readerStatus.textContent = '暂时无法打开《' + book.title + '》的导读。';

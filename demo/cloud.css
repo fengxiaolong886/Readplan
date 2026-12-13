@@ -1,0 +1,20 @@
+.sync-control, .sync-dialog button, .sync-dialog input {
+  font: inherit; font-size: 14px; border: 1px solid var(--border);
+  background: var(--raised); color: var(--accent); border-radius: 6px;
+  padding: 7px 11px; cursor: pointer; white-space: nowrap;
+}
+.sync-dialog { width: min(420px, 88vw); padding: 22px; box-sizing: border-box;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; line-height: 1.65; font-size: 15px; }
+.sync-dialog::backdrop { background: #020817cc; }
+.sync-dialog a { color: var(--accent); }
+.sync-dialog input { box-sizing: border-box; width: 100%; cursor: text; }
+.sync-dialog .sync-close { float: right; }
+.sync-dialog [role=status] { color: var(--accent); overflow-wrap: anywhere; }
+.sync-dialog [hidden] { display:none !important; }
+.atlas-header nav:has(.sync-control) { flex-wrap: wrap; height:auto; min-height:60px; gap:10px; padding-block:8px; }
+.topbar .sync-control { font-size: 12px; padding:4px; }
+@media(max-width:720px) {
+  .topbar .sync-control { position:fixed; right:10px; bottom:10px; z-index:30; }
+  .atlas-header nav:has(.sync-control) { justify-content:flex-start; }
+}

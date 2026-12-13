@@ -1,3 +1,4 @@
+import * as cloud from './cloud.js';
 import * as legacy from './book.js';
 import {makeBookModel} from './library-model.js';
 let {book,chapters,groups,sources,argumentsData,graphSpecs,tour}=legacy;
@@ -100,10 +101,13 @@ function openBook(bookId){
  document.querySelector('button[data-mode="chapters"]').textContent=bookId==='tianxia'?'篇目地图':'章节地图';
  $('#path-items').hidden=bookId!=='china-spirit';$('#search').value='';
  const url=new URL(location.href);url.searchParams.set('book',bookId);history.replaceState({},'',url);
- openChapter(info.entry);
+ const position=cloud.progress(bookId);
+ openChapter(info.units.some(unit=>unit.number===position)?position:info.entry);
 }
 function openChapter(number){
- endTour();hideStudy();activateChapter(number);graphSpecs.firstchapter=chapter1Spec;
+ endTour();hideStudy();activateChapter(number);
+ if(cloud.connected && activeBookId!=='public-demo') cloud.change('position:'+activeBookId,number);
+ graphSpecs.firstchapter=chapter1Spec;
  $('#structure-hierarchy').setAttribute('aria-pressed','true');$('#structure-order').setAttribute('aria-pressed','false');
  setMode('firstchapter',chapter1.nodes.find(n=>n.kind==='root').id);
  if(isPilotChapter())showStudyScene(chapterContent.learning.studyRoute.scenes[0].id);
