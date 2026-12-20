@@ -10,7 +10,7 @@ const pending=()=>JSON.parse(localStorage.getItem(queueKey)??'null')??empty();
 let state=empty();
 let running=false;
 const indicator=document.createElement('small');
-indicator.style.color='var(--accent)';
+indicator.style.cssText='color:var(--accent);white-space:nowrap;font-size:12px';
 indicator.setAttribute('role','status');
 
 export function progress(id){return state.fields['position:'+id]?.value;}
@@ -51,7 +51,13 @@ async function refresh(){
 }
 await refresh();
 if(connected){
-  document.querySelector('.atlas-header nav, .topbar')?.append(indicator);
+  const nav=document.querySelector('.atlas-header nav');
+  if(nav){
+    nav.style.flexWrap='wrap';
+    nav.style.rowGap='4px';
+    nav.style.paddingBlock='8px';
+    nav.append(indicator);
+  }
   const legacy=localStorage.getItem('shumai-universe-v1');
   if(legacy && !localStorage.getItem('shumai.local.migrated')){
     try {
