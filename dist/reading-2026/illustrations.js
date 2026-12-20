@@ -30,7 +30,7 @@ function renderImage(image, label, index) {
 
 export async function showIllustrations(bookId) {
   try {
-    const index = cloud.connected
+    const index = cloud.connected && !cloud.local
       ? await cloud.asset('images-' + bookId)
       : await fetch(new URL('./illustrations.json', import.meta.url)).then(response => response.json());
     const book = index?.[bookId];

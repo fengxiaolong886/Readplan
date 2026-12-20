@@ -72,16 +72,16 @@ for (const book of [...catalog.read, ...catalog.wishlist]) {
   book.hasReflection = true;
 }
 await writeFile(shelfPath + '/books.json', JSON.stringify(catalog));
-for (const index of ['covers', 'illustrations']) {
-  await writeFile(shelfPath + '/' + index + '.json', '{}');
-}
+const covers=JSON.parse(await readFile(shelfPath+'/covers.json','utf8'));
+for(const {file} of Object.values(covers)) await readFile(shelfPath+'/'+file);
+await writeFile(shelfPath+'/illustrations.json','{}');
 
 async function customize(file, transform) {
   const to = output + '/' + file;
   await writeFile(to, transform(await readFile(to, 'utf8')));
 }
 
-for (const asset of ['cloud.js','merge.js','cloud.css']) await cp('demo/'+asset,output+'/'+asset);
+for (const asset of ['cloud.js','cloud.css']) await cp('demo/'+asset,output+'/'+asset);
 for (const page of ['index','library','reader','universe']) {
   await customize(page+'.html',text=>text.replace('</head>','<link rel="stylesheet" href="./cloud.css"></head>'));
 }

@@ -81,7 +81,7 @@ try {
   await a.locator('#book-select').selectOption('tianxia');
   await a.getByText('已同步',{exact:true}).waitFor();
   await a.locator('.sync-control').click();
-  await a.getByText('退出此标签页').click();
+  await a.getByText('退出连接').click();
   await a.getByText('连接 GitHub',{exact:true}).waitFor();
   assert.equal(await a.locator('[data-count=deep]').innerText(),'0');
   assert.deepEqual(errors,[]);

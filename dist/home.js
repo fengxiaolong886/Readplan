@@ -1,3 +1,4 @@
+import './cloud.js';
 import { loadShelf, watchShelf } from './reading-2026/catalog.js';
 
 const shelf = new URL('./library.html', location.href);

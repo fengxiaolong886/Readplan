@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { merge, applyShelf } from '../demo/merge.js';
+import { merge, applyShelf } from '../dist/merge.js';
 const initial = { version: 1, fields: {}, questions: [] };
 const one = { ...initial, fields: { 'rating:01': { at: 10, value: 4 } },
   questions: [{ id: 'a', title: '为什么', versions: [{ date:'2026-01-01', text:'甲' }] }] };

@@ -21,10 +21,6 @@ let covers = {};
 
 async function loadCovers() {
   try {
-    if (cloud.connected) {
-      covers = await cloud.asset('covers') ?? {};
-      return;
-    }
     const response = await fetch(new URL('./covers.json', import.meta.url));
     if (response.ok) covers = await response.json();
   } catch { /* Books retain readable covers when the optional index is unavailable. */ }

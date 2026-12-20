@@ -32,10 +32,12 @@ export async function updateShelf(method, data, bookId) {
   }
   if (!response.ok) throw new Error(payload.error);
   shelfChannel()?.postMessage('updated');
+  window.dispatchEvent(new Event('shumai-written'));
   return payload;
 }
 
 export function watchShelf(refresh) {
+  window.addEventListener('shumai-pulled',refresh);
   shelfChannel()?.addEventListener('message', refresh);
   window.addEventListener('pageshow', event => {
     if (event.persisted) refresh();

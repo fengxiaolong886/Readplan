@@ -67,11 +67,11 @@ export async function updateShelf(method, data, bookId) {
       }
     }
   } else throw new Error('不支持的书架操作');
-  if (cloud.connected) {
-    if (method === 'POST') cloud.change('book:'+bookId,shelf.wishlist.at(-1));
-    else if (Object.hasOwn(data,'rating')) cloud.change('rating:'+bookId,data.rating);
-    else cloud.change('status:'+bookId,data.status);
-  } else localStorage.setItem(key, JSON.stringify(shelf));
+  const change=cloud.connected?cloud.change:cloud.guestChange;
+  if (method === 'POST') change('book:'+bookId,shelf.wishlist.at(-1));
+  else if (Object.hasOwn(data,'rating')) change('rating:'+bookId,data.rating);
+  else change('status:'+bookId,data.status);
+  if (!cloud.connected) localStorage.setItem(key, JSON.stringify(shelf));
   channel?.postMessage('updated');
   return method === 'POST' ? { bookId } : shelf;
 }

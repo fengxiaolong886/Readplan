@@ -7,7 +7,13 @@ const cacheKey = 'shumai.private.state.v1';
 const archiveKey = 'shumai-universe-v1';
 const shelfKey = 'shumai.public.shelf.v1';
 const empty = () => ({version:1,fields:{},questions:[]});
-const token = sessionStorage.getItem(tokenKey);
+const token = sessionStorage.getItem(tokenKey) || localStorage.getItem(tokenKey);
+const guestKey='shumai.guest.changes.v1';
+export function guestChange(field,value) {
+  const changes=JSON.parse(localStorage.getItem(guestKey)??'{}');
+  changes[field]={at:Date.now(),value};
+  localStorage.setItem(guestKey,JSON.stringify(changes));
+}
 const cached = () => JSON.parse(localStorage.getItem(cacheKey) || 'null') ?? empty();
 const serialize = JSON.stringify;
 const button = document.createElement('button');
@@ -20,13 +26,13 @@ dialog.className = 'sync-dialog';
 dialog.innerHTML = `<form method="dialog"><button aria-label="关闭" class="sync-close">×</button></form>
 <h2>私人书库</h2><p>fengxiaolong886 / Readplan-private</p>
 <section id="connect-info">
-<p>使用 GitHub 细粒度令牌。仅选择 Readplan-private，将 Contents 设为 Read and write。每台设备单独创建，令牌仅保留在本标签页会话。</p>
+<p>使用 GitHub 细粒度令牌。仅选择 Readplan-private，将 Contents 设为 Read and write。每台设备单独创建，默认只在当前标签页保留令牌。</p>
 <a target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=Readplan&target_name=fengxiaolong886&contents=write">前往 GitHub 创建令牌 ↗</a>
 <p><input type="password" autocomplete="off" aria-label="GitHub 细粒度令牌" placeholder="github_pat_…"></p>
 <p>连接后，将合并本浏览器已有的书架、评分、研究问题和观点，并自动同步后续修改及阅读位置。精读自测草稿仅存本机。</p>
-<button id="connect-cloud">连接并同步</button></section>
+<label><input type="checkbox" id="remember-device" style="width:auto"> 在这台私人设备上记住令牌（浏览器本地保存）</label><p></p><button id="connect-cloud">连接并同步</button></section>
 <section id="connected-info"><p>回到页面时及每分钟自动检查更新。未发出的修改会暂存在此设备，下次连接时重试。</p>
-<button id="refresh-cloud">立即同步</button> <button id="disconnect-cloud">退出此标签页</button></section>
+<button id="refresh-cloud">立即同步</button> <button id="disconnect-cloud">退出连接</button></section>
 <p role="status"></p>`;
 document.body.append(dialog);
 const status = dialog.querySelector('[role=status]');
@@ -64,16 +70,18 @@ dialog.querySelector('#connect-cloud').onclick=async event=>{
   try {
     await checkAccess(credential);
     await request('/contents/mobile/sync.json',{},credential);
-    sessionStorage.setItem(tokenKey,credential);
+    const storage=dialog.querySelector('#remember-device').checked?localStorage:sessionStorage;
+    storage.setItem(tokenKey,credential);
     location.reload();
   } catch(error) {status.textContent=error.message;event.target.disabled=false;}
 };
 dialog.querySelector('#disconnect-cloud').onclick=()=>{
   sessionStorage.removeItem(tokenKey);
+  localStorage.removeItem(tokenKey);
   location.replace('./index.html');
 };
 window.addEventListener('pageshow',event=>{
-  if(event.persisted && sessionStorage.getItem(tokenKey)!==token) location.reload();
+  if(event.persisted && (sessionStorage.getItem(tokenKey)||localStorage.getItem(tokenKey))!==token) location.reload();
 });
 export let connected=false;
 let verified=false;
@@ -165,15 +173,22 @@ async function reconcile() {
   throw Error('多台设备正在修改，稍后将重试。');
 }
 function sync() {
-  if(!token || token!==sessionStorage.getItem(tokenKey)) return;
+  if(!token || token!==(sessionStorage.getItem(tokenKey)||localStorage.getItem(tokenKey))) return;
   if(!running) running=reconcile().catch(error=>report('同步待重试',error.message)).finally(()=>{running=null;});
   return running;
 }
 dialog.querySelector('#refresh-cloud').onclick=sync;
 if(token) {
   let migrationFailed=false;
-  if(!localStorage.getItem(cacheKey)) {
-    try {localStorage.setItem(cacheKey,serialize(migrate()));}
+  {
+    try {
+      const existing=localStorage.getItem(cacheKey)?cached():migrate();
+      const archive=localStorage.getItem(archiveKey);
+      const questions=archive?restoreArchive(JSON.parse(archive)):[];
+      const changes=JSON.parse(localStorage.getItem(guestKey)??'{}');
+      localStorage.setItem(cacheKey,serialize(merge(existing,{version:1,fields:changes,questions})));
+      localStorage.removeItem(guestKey);
+    }
     catch {migrationFailed=true;report('迁移失败','请先检查原书架与档案数据。');}
   }
   if(!migrationFailed) await sync();
@@ -186,6 +201,6 @@ if(token) {
     setInterval(()=>{if(!document.hidden) sync();},60000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden) sync();});
     window.addEventListener('online',sync);
-    window.addEventListener('storage',event=>{if(event.key===cacheKey) window.dispatchEvent(new Event('shumai-pulled'));});
+    window.addEventListener('storage',event=>{if(event.key===tokenKey) location.reload();if(event.key===cacheKey) window.dispatchEvent(new Event('shumai-pulled'));});
   }
 }

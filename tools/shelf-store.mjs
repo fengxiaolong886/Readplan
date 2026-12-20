@@ -1,3 +1,4 @@
+import { merge } from '../dist/merge.js';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -44,8 +45,46 @@ async function contentFiles(folder, extension) {
     .map(entry => entry.name.slice(0, -extension.length)));
 }
 
+function snapshot(state) {
+  const fields={...state.sync?.fields};
+  function record(key,value) {
+    if (!fields[key]) fields[key]={at:1,value};
+    else if(JSON.stringify(fields[key].value)!==JSON.stringify(value)) {
+      fields[key]={at:Math.max(Date.now(),fields[key].at+1),value};
+    }
+  }
+  for(const book of state.added) record('book:'+book.id,book);
+  for(const [id,status] of Object.entries(state.statuses)) record('status:'+id,status);
+  for(const [id,rating] of Object.entries(state.ratings)) record('rating:'+id,rating);
+  for(const key of Object.keys(fields)) {
+    if(key.startsWith('rating:') && !Object.hasOwn(state.ratings,key.slice(7))) record(key,null);
+  }
+  return {version:1,fields,questions:state.sync?.questions??[]};
+}
+
+function integrate(state,remote) {
+  state.sync=merge(snapshot(state),remote);
+  for(const [key,{value}] of Object.entries(state.sync.fields)) {
+    const [kind,id]=key.split(':');
+    if(!/^[a-z0-9-]+$/.test(id??'')) continue;
+    if(kind==='status' && ['read','wishlist'].includes(value)) state.statuses[id]=value;
+    if(kind==='rating') {
+      if(value===null) delete state.ratings[id];
+      else if(Number.isInteger(value) && value>=1 && value<=5) state.ratings[id]=value;
+    }
+    if(kind==='book' && value?.id===id && typeof value.title==='string') {
+      const book={id,title:value.title,author:value.author??'',topic:value.topic??'other'};
+      const index=state.added.findIndex(item=>item.id===id);
+      if(index<0) state.added.push(book);
+      else state.added[index]=book;
+      state.sync.fields[key].value=book;
+    }
+  }
+}
+
 function compile({ seed, state, guides, reflections }) {
   const shelf = { topics: [...seed.topics, { id: 'other', label: '未分类' }], read: [], wishlist: [] };
+  shelf.lastBook=state.sync?.fields?.lastBook?.value;
   const add = (book, originalStatus) => {
     const status = state.statuses[book.id] ?? originalStatus;
     shelf[status].push({
@@ -76,8 +115,17 @@ export function createShelfStore(dataRoot, file) {
   function mutate(change) {
     const operation = pending.then(async () => {
       const data = await load();
+      const before=JSON.stringify(data.state);
+      data.state.sync=snapshot(data.state);
       const bookId = change(data.state, compile(data));
-      await saveState(file, data.state);
+      if (bookId) {
+        const next=snapshot(data.state);
+        for (const key of ['book:'+bookId,'status:'+bookId,'rating:'+bookId]) {
+          if(next.fields[key]?.at===1 && !data.state.sync?.fields?.[key]) next.fields[key].at=Date.now();
+        }
+        data.state.sync=next;
+      }
+      if (before!==JSON.stringify(data.state)) await saveState(file,data.state);
       return { ...compile(data), bookId };
     });
     pending = operation.catch(() => {});
@@ -86,6 +134,8 @@ export function createShelfStore(dataRoot, file) {
 
   return {
     async read() { return compile(await load()); },
+    async snapshot() { return snapshot((await load()).state); },
+    integrate(remote) { return mutate(state=>integrate(state,remote)); },
     add(details) {
       const title = typeof details.title === 'string' ? details.title.trim().replace(/^《(.+)》$/, '$1').trim() : '';
       const author = typeof details.author === 'string' ? details.author.trim() : '';
