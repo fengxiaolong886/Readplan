@@ -24,7 +24,7 @@ async function alternate(page){
   const html=await (await get('https://weread.qq.com/web/search/books?keyword='+encodeURIComponent(title),3000)).text();
   for(const block of html.split('<img src="').slice(1)){
     const link=block.split('"')[0];
-    if(!/^https:\/\/cdn\.weread\.qq\.com\/weread\/cover\/[\w./-]+\.jpg$/.test(link))continue;
+    if(!/^https:\/\/cdn\.weread\.qq\.com\/(?:weread\/cover|outpic)\/[\w./-]+\.jpg$/.test(link))continue;
     const name=block.match(/class="wr_bookList_item_title">([^<]+)/)?.[1];
     const by=block.match(/class="wr_bookList_item_author">(.+?)<\/p>/)?.[1];
     if(!name||!by||!clean(author)||clean(by)!==clean(author))continue;
