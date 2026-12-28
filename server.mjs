@@ -10,7 +10,7 @@ import { createShelfStore, ShelfError } from './tools/shelf-store.mjs';
 const script = fileURLToPath(import.meta.url);
 const project = path.dirname(script);
 const root = path.join(project, 'dist');
-const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2','.ico':'image/x-icon'};
+const types = {'.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.ttf':'font/ttf','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2','.ico':'image/x-icon'};
 
 function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': types['.json'], 'Cache-Control': 'no-store' }).end(JSON.stringify(data));
@@ -37,10 +37,10 @@ async function readJsonBody(req,limit=4096) {
   throw new ShelfError(400, '书目信息格式有误。');
 }
 
-async function handleShelf(req, res, pathname, store, sync) {
+async function handleShelf(req, res, pathname, store, sync, authenticated) {
   const host = req.headers.host ?? '';
   const origin = req.headers.origin;
-  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host) || (origin && origin !== 'http://' + host)) {
+  if (!authenticated && (!/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host) || (origin && origin !== 'http://' + host))) {
     sendJson(res, 403, { error: '请通过本地书脉页面操作书架。' });
     return;
   }
@@ -78,9 +78,9 @@ async function handleShelf(req, res, pathname, store, sync) {
   }
 }
 
-export function createShumaiServer({ shelfFile = path.join(project, 'data', 'shelf-state.json'), syncEnabled=false, exchange } = {}) {
+export function createShumaiServer({ shelfFile = path.join(project, 'data', 'shelf-state.json'), syncEnabled=false, exchange, personal } = {}) {
   const store = createShelfStore(path.join(root, 'reading-2026'), shelfFile);
-  const sync=syncEnabled?startSync(store,exchange):null;
+  const sync=personal ? {schedule(){},stop(){},status:{personal:true}} : syncEnabled?startSync(store,exchange):null;
   const server=http.createServer(async (req, res) => {
     let pathname;
     try {
@@ -89,9 +89,16 @@ export function createShumaiServer({ shelfFile = path.join(project, 'data', 'she
       res.writeHead(400).end();
       return;
     }
+    if(personal) {
+      try { if(await personal(req,res,pathname,store,readJsonBody,sendJson)) return; }
+      catch(error) {
+        if(!(error instanceof ShelfError)) console.error(error.message);
+        return sendJson(res,error.status||500,{error:error.status?error.message:'保存失败，请重试'});
+      }
+    }
     if (pathname === '/api/shelf' || pathname.startsWith('/api/shelf/')) {
       try {
-        await handleShelf(req, res, pathname, store, sync);
+        await handleShelf(req, res, pathname, store, sync, Boolean(personal));
         if(req.method!=='GET' && res.statusCode<300 && pathname!=='/api/shelf/sync') sync?.schedule();
       } catch (error) {
         if (error instanceof ShelfError) sendJson(res, error.status, { error: error.message });
@@ -114,7 +121,7 @@ export function createShumaiServer({ shelfFile = path.join(project, 'data', 'she
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === script) {
-  const server = createShumaiServer({syncEnabled:existsSync(path.join(project,'data','github-sync.enabled'))});
+  const server = createShumaiServer({syncEnabled:process.env.SHUMAI_LEGACY_SYNC==='1' && existsSync(path.join(project,'data','github-sync.enabled'))});
   server.listen(Number(process.env.PORT || 5187), '127.0.0.1', () => {
     console.log('Local: http://127.0.0.1:' + server.address().port);
   });

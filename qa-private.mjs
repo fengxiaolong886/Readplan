@@ -1,0 +1,58 @@
+import {createRequire} from 'node:module';
+import {homedir} from 'node:os';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||homedir()+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+import {spawn} from 'node:child_process';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {scryptSync} from 'node:crypto';
+import assert from 'node:assert/strict';
+const dir=mkdtempSync(tmpdir()+'/shumai-test-');
+const url='http://localhost:5198/';
+writeFileSync(dir+'/state.json',JSON.stringify({added:[],statuses:{},ratings:{}}));
+writeFileSync(dir+'/password.hash','test:'+scryptSync('qa','test',64).toString('hex'));
+const server=spawn(process.execPath,['private.mjs'],{env:{...process.env,SHUMAI_DATA:dir,SHUMAI_URL:url,PORT:'5198'},stdio:'inherit'});
+const browser=await chromium.launch({channel:'msedge',args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
+try{
+ async function open(width){
+ const page=await browser.newPage({viewport:{width,height:840}});
+ page.setDefaultTimeout(5500);
+ page.on('pageerror',e=>console.log('ERR',e.message));
+ page.on('response',r=>{if(r.status()>=400) console.log(r.status(),r.url())});
+ await page.goto(url);
+ await page.fill('[type=password]','qa');await page.click('button');
+ await page.waitForSelector('#home-title');
+ return page;
+ }
+ const p=await open(1260);
+ assert.equal((await fetch(url+'api/shelf')).status,401);
+ await p.goto(url+'library.html?add=1');
+ await p.fill('#book-title','QA Notebook');
+ await p.setInputFiles('#new-cover','dist/reading-2026/covers/01.webp');
+ await p.click('#add-form [type=submit]');
+ await p.getByText('QA Notebook',{exact:true}).first().click();
+ await p.waitForSelector('.notebook');
+ const detail=p.url();
+ await p.click('#reader-move');await p.waitForFunction(()=>document.querySelector('#reader-status').textContent==='已读');
+ await p.locator('#reader-rating button').nth(3).click();
+ await p.fill('textarea','test entry');
+ await p.click('.record');await p.waitForTimeout(1200);await p.click('.record');
+ await p.waitForSelector('.discard');await p.click('.save');await p.waitForSelector('.nb-log audio');
+ await p.screenshot({path:'qa/private-desktop.png'});
+ const m=await open(390);
+ await m.goto(detail);await m.waitForSelector('.nb-log audio');
+ await m.screenshot({path:'qa/private-mobile.png'});
+ assert.equal(await m.innerText('#reader-status'),'已读');
+ assert.equal(await m.innerText('.nb-log p'),'test entry');
+ assert(await m.locator('.nb-cover img').evaluate(el=>el.naturalWidth>0));
+ assert(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ const result=await m.request.get(await m.locator('.nb-log audio').getAttribute('src'),{headers:{range:'bytes=0-15'}});
+ assert.equal(result.status(),206);
+ const book=(await (await m.request.get(url+'api/shelf')).json()).read.find(x=>x.title==='QA Notebook');
+ assert.equal(book.rating,4);
+ await m.locator('.nb-log button').first().click();await m.fill('textarea','Edited');await m.click('.save');
+ await m.getByText('Edited',{exact:true}).waitFor();
+ m.on('dialog',d=>d.accept());await m.locator('.nb-log button').last().click();
+ await m.waitForSelector('.nb-log article',{state:'detached'});
+ await m.goto(url+'library.html?book=01');await m.waitForSelector('.nb-guide summary');await m.click('.nb-guide summary');await m.waitForSelector('#guide h1');
+ console.log('PASS: authenticated two devices, book, cover, rating, status, voice, notes, edit, delete, existing guide');
+}finally{await browser.close();server.kill();await new Promise(r=>setTimeout(r,300));rmSync(dir,{recursive:true,force:true})}

@@ -1,3 +1,4 @@
+import {notebook,photo,upload,coverURL} from './notebook.js';
 import * as cloud from '../cloud.js';
 import { showReflection } from './reflection.js';
 import { showIllustrations } from './illustrations.js';
@@ -125,12 +126,12 @@ function renderList(key, books, onMove, addedId) {
     cover.dataset.title = book.title;
     cover.dataset.topic = book.topic;
     cover.setAttribute('aria-hidden', 'true');
-    if (covers[book.id]) {
+    if (book.cover || covers[book.id]) {
       const thumbnail = document.createElement('img');
       thumbnail.alt = '';
       thumbnail.loading = 'lazy';
       thumbnail.decoding = 'async';
-      thumbnail.src = new URL(covers[book.id].file, import.meta.url).href;
+      thumbnail.src = book.cover ? coverURL(book) : new URL(covers[book.id].file, import.meta.url).href;
       thumbnail.addEventListener('error', () => thumbnail.remove(), { once: true });
       cover.append(thumbnail);
     }
@@ -141,7 +142,7 @@ function renderList(key, books, onMove, addedId) {
       title.append(author);
     }
     item.append(title);
-    if (book.deepLink) item.append(link('原文精读', book.deepLink));
+    if (book.deepLink) item.append(link('原文精读', new URL(book.deepLink,cloud.personal ? import.meta.url : location.href).href));
     item.append(bookRating(book, shelfFeedback).group);
     if (key === 'wishlist') {
       const button = document.createElement('button');
@@ -160,6 +161,12 @@ function initAddDialog(topics) {
   const button = document.querySelector('#add-book');
   const dialog = document.querySelector('#add-dialog');
   const form = document.querySelector('#add-form');
+  const coverInput=document.createElement('input');
+  if(cloud.personal){
+    coverInput.type='file';coverInput.accept='image/*';coverInput.id='new-cover';
+    const label=document.createElement('label');label.className='add-field';label.textContent='书籍封面 · 选填';
+    label.append(coverInput);form.querySelector('.form-actions').before(label);
+  }
   const cancel = document.querySelector('#cancel-add');
   const submit = form.querySelector('[type="submit"]');
   const feedback = document.querySelector('#add-feedback');
@@ -186,7 +193,14 @@ function initAddDialog(topics) {
     showMessage(feedback, '');
     submit.disabled = cancel.disabled = true;
     try {
+      const image=await photo(coverInput.files?.[0]);
       const { bookId } = await updateShelf('POST', details);
+      if(image){
+        try{await upload(bookId,image)}catch{
+          alert('书已添加，封面上传失败。可在笔记页重新选择。');
+          location.assign(shelfUrl+'?book='+bookId);return;
+        }
+      }
       const url = new URL(shelfUrl);
       url.search = new URLSearchParams({ status: 'wishlist', added: bookId });
       location.assign(url);
@@ -327,7 +341,7 @@ async function showGuide(book, unread) {
   }
   document.title = book.title + ' · 书脉';
   if (book.deepLink) {
-    deepLink.href = book.deepLink;
+    deepLink.href = new URL(book.deepLink,cloud.personal ? import.meta.url : location.href).href;
     deepLink.hidden = false;
   }
   const move = document.querySelector('#reader-move');
@@ -354,6 +368,10 @@ async function showGuide(book, unread) {
   watchShelf(async () => {
     try { syncStatus(await loadShelf()); } catch { /* Keep the last loaded status visible. */ }
   });
+  if(cloud.personal){
+    notebook(book,covers[book.id]);
+    if(!book.hasGuide){guide.hidden=true;return}
+  }
   if (!book.hasGuide) {
     const title = document.createElement('h1');
     const description = document.createElement('p');
@@ -375,7 +393,11 @@ async function showGuide(book, unread) {
     const response = await fetch(new URL('./guides/' + book.id + '.md', import.meta.url));
     if (!response.ok) throw new Error('Guide unavailable');
     renderMarkdown(await response.text());
-    if (cloud.connected) followGuide(book.id);
+    if (cloud.connected && !cloud.personal) followGuide(book.id);
+    if(cloud.personal){
+      if(guide.parentElement.open)followGuide(book.id);
+      else guide.parentElement.addEventListener('toggle',()=>followGuide(book.id),{once:true});
+    }
     renderStatus();
   } catch {
     readerStatus.textContent = '暂时无法打开《' + book.title + '》的导读。';
@@ -385,7 +407,7 @@ async function showGuide(book, unread) {
 }
 
 try {
-  const [books] = await Promise.all([loadShelf(), selectedId ? undefined : loadCovers()]);
+  const [books] = await Promise.all([loadShelf(), loadCovers()]);
   if (selectedId) {
     const unread = books.wishlist.find(book => book.id === selectedId);
     await showGuide(books.read.find(book => book.id === selectedId) ?? unread, Boolean(unread));

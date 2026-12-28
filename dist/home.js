@@ -1,4 +1,4 @@
-import './cloud.js';
+import * as cloud from './cloud.js';
 import { loadShelf, watchShelf } from './reading-2026/catalog.js';
 
 const shelf = new URL('./library.html', location.href);
@@ -93,7 +93,7 @@ function renderOverview(books) {
   );
   document.querySelector('#home-wishlist-empty').hidden = books.wishlist.length > 0;
   document.querySelector('#home-deep').replaceChildren(...originals.map(book => {
-    const item = listItem(book.title, new URL(book.deepLink, shelf));
+    const item = listItem(book.title, new URL(book.deepLink,cloud.personal ? new URL('./reading-2026/',shelf) : shelf));
     const anchor = item.firstElementChild;
     const label = document.createElement('span');
     label.textContent = book.title;

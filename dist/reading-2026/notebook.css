@@ -1,0 +1,27 @@
+.notebook{margin:1.5rem auto 2rem;overflow-wrap:anywhere}
+.nb-banner,.nb-actions,.nb-log header{display:flex;align-items:center;gap:1rem}
+.nb-banner{margin:1.2rem 0;gap:1.4rem}
+.nb-banner h1{font:600 clamp(1.4rem,4vw,2rem)/1.4 var(--sans);margin:.32rem 0}
+.nb-banner small,.notebook [role=status]{color:var(--accent);font-size:.82rem;letter-spacing:.05em}
+.nb-cover{position:relative;display:grid;place-items:center;flex:0 0 86px;height:120px;overflow:hidden;cursor:pointer;border:1px solid #456486;border-radius:4px 9px 9px 4px;background:linear-gradient(120deg,#1d405a,#101c30);box-shadow:0 8px 16px #0005}
+.nb-cover img,.nb-cover input{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;cursor:pointer}
+.nb-cover input{opacity:0}
+.nb-cover:focus-within{outline:2px solid var(--accent)}
+.nb-cover span{background:#030915cb;color:#fff;text-align:center;font-size:.78rem;padding:.28rem;align-self:end;width:100%;z-index:1;pointer-events:none}
+.nb-author,.nb-log time{color:var(--muted);font-size:.88rem}
+.nb-compose,.nb-log article{padding:1.1rem;border:1px solid var(--panel-line);background:linear-gradient(120deg,#0e1c31,#081322);border-radius:16px}
+.nb-compose:focus-within{border-color:#447c98}
+.nb-compose textarea{display:block;box-sizing:border-box;font:16px/1.9 var(--sans);color:var(--text);background:transparent;border:0;outline:none;width:100%;resize:vertical;padding:0}
+.nb-actions{border-top:1px solid var(--border);padding-top:.9rem;margin-top:.6rem;flex-wrap:wrap;gap:.48rem}
+.nb-actions .save{margin-left:auto}
+.notebook [role=status]:not(:empty){margin-top:.7rem}
+.notebook audio{display:block;width:100%;height:42px;margin:.8rem 0}
+.notebook h2{font-size:1rem;margin:2rem 0 .8rem;color:var(--action)}
+.nb-log article{margin-bottom:.8rem;background:var(--surface)}
+.nb-log header{gap:.6rem}
+.nb-log time{margin-right:auto}
+.nb-log button{border:0;background:none;color:var(--action);cursor:pointer;padding:.3rem}
+.nb-log p{white-space:pre-wrap;margin-bottom:0}
+.nb-guide summary{cursor:pointer;color:var(--accent);padding:1rem 0;border-top:1px solid var(--line)}
+#new-cover{padding:.35rem 0;font-size:14px}
+@media(max-width:540px){.nb-banner{gap:.9rem}.nb-compose,.nb-log article{padding:.8rem}.nb-actions .shelf-button{padding:.45rem .58rem;font-size:.85rem}}

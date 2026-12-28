@@ -16,6 +16,7 @@ async function readJson(file) {
 }
 
 async function readState(file) {
+  if (typeof file !== 'string') return file.read();
   try {
     const state = await readJson(file);
     if (!Array.isArray(state.added) || !state.statuses || typeof state.statuses !== 'object') {
@@ -29,6 +30,7 @@ async function readState(file) {
 }
 
 async function saveState(file, state) {
+  if (typeof file !== 'string') return file.write(state);
   await mkdir(path.dirname(file), { recursive: true });
   const temporary = file + '.' + randomUUID() + '.tmp';
   try {
@@ -90,6 +92,7 @@ function compile({ seed, state, guides, reflections }) {
     shelf[status].push({
       ...book,
       topic: book.topic ?? 'other',
+      ...(state.covers?.[book.id] ? {cover: state.covers[book.id]} : {}),
       rating: state.ratings[book.id] ?? null,
       hasGuide: guides.has(book.id),
       hasReflection: reflections.has(book.id),
@@ -154,6 +157,12 @@ export function createShelfStore(dataRoot, file) {
         const id = 'book-' + randomUUID();
         state.added.push({ id, title, ...(author ? { author } : {}), topic });
         return id;
+      });
+    },
+    cover(id, version) {
+      return mutate((state, shelf) => {
+        if (![...shelf.read, ...shelf.wishlist].some(b=>b.id===id)) throw new ShelfError(404,'找不到这本书。');
+        (state.covers ??= {})[id]=version;
       });
     },
     move(id, status) {

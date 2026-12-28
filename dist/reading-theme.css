@@ -5,6 +5,10 @@
   font-display: swap;
 }
 
+@media(max-width:540px){
+  .atlas-header .personal-status:not([data-warning]){display:none}
+  .atlas-header nav .atlas-nav-links{gap:10px}
+}
 :root {
   color-scheme: dark;
   --ground: #050913;

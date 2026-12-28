@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>书脉 · 私人书房</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;min-height:100svh;place-items:center;background:radial-gradient(ellipse at 50% 10%,#10314a,#050913 72%);color:#deedf7;font:16px/1.7 system-ui}
+form{width:min(88vw,380px);padding:32px;border:1px solid #29455c;border-radius:20px;background:#091423;box-shadow:0 30px 90px #0005}
+svg{color:#75dafa;width:54px}h1{margin:10px 0 28px;font-weight:500;letter-spacing:.1em}small{font:14px system-ui;letter-spacing:.2em;color:#9ebace}
+input,button{display:block;width:100%;margin:10px 0 18px;font:inherit;padding:11px 14px;border:1px solid #355269;background:#050913;color:inherit;border-radius:10px}button{cursor:pointer;background:#afeaff;color:#081629;font-weight:bold}p{margin:0;color:#a6c3d7;font-size:13px}
+</style>
+<form><svg viewBox="0 0 60 42" fill="none" stroke="currentColor" stroke-width="2"><path d="M30 39Q19 30 3 33V4Q20 2 30 11Q40 2 57 4V33Q41 30 30 39V11M11 13L23 16M11 21L23 24M38 16L50 13M38 24L50 21"/></svg>
+<h1>书脉 <small>私人书房</small></h1>
+<input type="text" hidden autocomplete="username" value="shumai">
+<label>访问密码<input type="password" required autocomplete="current-password" autofocus></label>
+<button>进入书房</button><p role="status">请仅在自己的设备上登录，登录有效期 30 天。</p></form>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const button=document.querySelector('button');button.disabled=true;
+ try{
+ const r=await fetch(location.pathname.endsWith('/reading-2026/index.html')?'../api/login':'./api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.querySelector('[type=password]').value})});
+ if(!r.ok)throw Error((await r.json()).error);
+ location.reload();
+ }catch(error){document.querySelector('p').textContent=error.message;button.disabled=false}
+}
+</script></html>

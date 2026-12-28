@@ -81,7 +81,8 @@ async function customize(file, transform) {
   await writeFile(to, transform(await readFile(to, 'utf8')));
 }
 
-for (const asset of ['cloud.js','cloud.css']) await cp('demo/'+asset,output+'/'+asset);
+await cp('demo/offline.js',output+'/cloud.js');
+await cp('demo/cloud.css',output+'/cloud.css');
 for (const page of ['index','library','reader','universe']) {
   await customize(page+'.html',text=>text.replace('</head>','<link rel="stylesheet" href="./cloud.css"></head>'));
 }
@@ -98,4 +99,4 @@ await customize('app.js',text=>"import {privateReader} from './chapter-registry.
   .replace("'16篇已接入原文':'十章已接入原文'", "'16篇已接入原文':bookId==='public-demo'?'示例样章已接入':'十章已接入原文'")
   .replace("state.tourScope=state.mode==='firstchapter'?", "if(activeBookId==='public-demo'&&state.mode!=='firstchapter')openChapter(1);state.tourScope=state.mode==='firstchapter'?"));
 await customize('index.html', text => text.replace('逐章回看原文与图谱',
-  '连接 GitHub 后可读完整原文。<a href="./reader.html?book=public-demo">体验公开样章</a>'));
+  '公开演示仅保存在当前设备。<a href="./reader.html?book=public-demo">体验公开样章</a>'));

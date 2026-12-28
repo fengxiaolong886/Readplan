@@ -170,14 +170,10 @@ npm run content:new -- --id china-spirit-02 --book china-spirit --source "data/�
 
 ## 跨设备私人书库
 
-GitHub Pages 的「连接 GitHub」使用仅限 Readplan-private 的 GitHub 细粒度个人访问令牌，Contents 需要读写权限。各设备独立授权，默认令牌存在当前标签页的 sessionStorage 中，可在个人设备选择记住令牌，退出连接会清除该设备的本地令牌。已合并的档案与待同步修改保留在浏览器本地缓存中，请在个人设备上使用。原有未登录书架与登录后的缓存分开保存，首次连接时合并该站点当前浏览器的原有资料，再次连接时补交未登录期间的书架操作和观点。localhost 和 GitHub Pages 是不同的浏览器来源，旧思想档案可用页面的 JSON 导出、导入迁移。
+个人部署使用 Node 24 运行 private.mjs。手机和电脑打开同一 HTTPS 站点，登录后直接读写服务器 SQLite。GitHub 仅维护代码，Pages 是独立演示，演示操作只保存在浏览器中。需转移旧记录时，用演示页「仅本机 · 导出」下载 JSON，在私人版首页底部导入。按字段时间合并，旧浏览器缓存和旧私有仓库请自行妥善保管。原有本地 server.mjs 默认不再启用旧同步。
 
-私有仓库 mobile/sync.json 保存新增书目、已读状态、星级、导读段落位置、精读章节和研究问题及观点版本。客户端用 GitHub Contents API 读取并按文件 SHA 提交，冲突会重新取回合并。不同字段独立更新，同一字段按设备时间取最新值。观点按问题标题合并、按版本去重。切回页面、恢复网络、在前台每分钟以及保存后都会尝试同步。离开设备前可在同步面板点击立即同步。精读自测草稿和疑问仅在本机保存。
+进入书籍后直接输入文字，或允许麦克风后录音、试听并保存。单次最长 10 分钟，最大 12 MB。新增待读时可以上传图片，也可以在书的笔记页更换封面。录音不发送给转写服务。已有导读可展开。
 
-在有完整书脉资料的工作区，运行 node tools/pack-private.mjs 生成相邻 Readplan-private 私有仓库的 mobile/ 资源包。脚本只在首次创建时写入 sync.json。私有包需由私有仓库单独提交。公开构建使用 node demo/build.mjs。node tests/cloud.test.mjs 检查合并逻辑，node qa-cloud.mjs 使用本地私有资源和模拟的 GitHub 接口验证两设备流程。
+部署时将 SHUMAI_DATA 指向站点目录外的私有目录，SHUMAI_URL 设为带末尾斜杠的 HTTPS 入口。反向代理需去掉入口前缀，保留 Origin，覆盖 X-Real-IP，转发页面、媒体与 API 到回环地址的 PORT（默认 5197），请求体上限至少 17 MB。不得将私有 dist 直接映射到公开静态目录。首次启动需在数据目录提供 state.json（含 added 数组、statuses 和 ratings 对象）和 password.hash（随机盐、冒号和 Node scryptSync(password,salt,64) 的十六进制输出）。会话有效期 30 天，修改密码时同步清除 sessions 表。备份请使用 SQLite 在线备份，并单独保留原始阅读材料和密码配置。不要将数据库、阅读材料或密钥放入仓库。
 
-### 本机与网页同步
-
-电脑端在项目 data 目录创建空文件 github-sync.enabled 后，运行 node server.mjs。仅在已配置对应 GitHub 账号的个人电脑启用。服务通过系统 Git 凭据管理器访问固定的 Readplan-private 私有仓库，使用与网页版相同的 mobile/sync.json。启动和运行中每分钟同步，修改书架后也会触发同步。关闭服务时，下一次启动会继续处理。通过本地页面修改书架可以保留字段时间戳和清除评分记录。私有仓库的 data/shelf-state.json 是旧备份，在线同步以 mobile/sync.json 为准。
-
-公开网页直接加载书目对应的封面缩略图，书内插图和原文精读通过授权读取。未登录时网页上的评分和书架操作暂存在本机，连接 GitHub 后合并。测试双向同步可运行 node tests/local-sync.test.mjs。
+运行 node qa-private.mjs 可在隔离临时数据库中测试两个设备的操作，需要 Edge 与 Playwright，可用 PLAYWRIGHT_PATH 指定模块。旧版私有仓库同步测试仅供历史兼容检查。
