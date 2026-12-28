@@ -4,6 +4,7 @@
 .nb-banner h1{font:600 clamp(1.4rem,4vw,2rem)/1.4 var(--sans);margin:.32rem 0}
 .nb-banner small,.notebook [role=status]{color:var(--accent);font-size:.82rem;letter-spacing:.05em}
 .nb-cover{position:relative;display:grid;place-items:center;flex:0 0 86px;height:120px;overflow:hidden;cursor:pointer;border:1px solid #456486;border-radius:4px 9px 9px 4px;background:linear-gradient(120deg,#1d405a,#101c30);box-shadow:0 8px 16px #0005}
+.nb-cover:has(img[hidden])::before{content:attr(data-title);padding:8px 6px;border-block:1px solid #a2d9f450;text-align:center;font-size:.85rem;max-height:63px;overflow:hidden;align-self:end}
 .nb-cover img,.nb-cover input{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;cursor:pointer}
 .nb-cover input{opacity:0}
 .nb-cover:focus-within{outline:2px solid var(--accent)}
@@ -25,3 +26,16 @@
 .nb-guide summary{cursor:pointer;color:var(--accent);padding:1rem 0;border-top:1px solid var(--line)}
 #new-cover{padding:.35rem 0;font-size:14px}
 @media(max-width:540px){.nb-banner{gap:.9rem}.nb-compose,.nb-log article{padding:.8rem}.nb-actions .shelf-button{padding:.45rem .58rem;font-size:.85rem}}
+.db-panel{font-size:14px;color:var(--muted);margin:.9rem 0}
+.db-panel>a{display:inline-block;margin-bottom:.45rem;color:var(--accent)}
+.db-box{background:var(--raised);border:1px solid var(--panel-line);padding:.6rem .85rem;border-radius:12px;margin:.5rem 0}
+.db-box summary{cursor:pointer;color:var(--action);font-size:14px}
+.db-box div{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.db-box div input{flex:1;min-width:8rem;padding:.5rem;font-size:16px;color:inherit;background:var(--ground);border:1px solid var(--border);border-radius:6px}
+.db-box small{display:block;color:var(--accent)}
+.db-box section button{display:block;text-align:left;width:100%;padding:.55rem;color:var(--text);background:transparent;border:0;border-top:1px solid var(--panel-line);cursor:pointer}
+.db-box section button:hover{background:var(--active)}
+.db-box>.shelf-button{margin:.45rem .4rem 0 0}
+#shelf .books li>.remove-wish{cursor:pointer;margin:0;color:var(--muted);background:none;border:none;font-size:12px}
+#shelf .books li>.remove-wish:hover{color:#ffad9d}
+#add-dialog{max-height:90dvh;overflow:auto}

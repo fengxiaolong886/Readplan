@@ -1,3 +1,4 @@
+import {picker,parse,post,choose,associate} from './douban.js';
 import {notebook,photo,upload,coverURL} from './notebook.js';
 import * as cloud from '../cloud.js';
 import { showReflection } from './reflection.js';
@@ -152,6 +153,15 @@ function renderList(key, books, onMove, addedId) {
       button.setAttribute('aria-label', '将《' + book.title + '》标为已读');
       button.addEventListener('click', () => onMove(book, button));
       item.append(button);
+      if(cloud.personal){
+        const remove=document.createElement('button');
+        remove.className='remove-wish';remove.textContent='删除待读';
+        remove.onclick=async()=>{
+          if(!confirm('从待读删除《'+book.title+'》？笔记与评分会保留，可在「已移除」恢复。'))return;
+          try{await post('books/'+book.id+'/remove');location.reload()}catch(e){alert(e.message)}
+        };
+        item.append(remove);
+      }
     }
     return item;
   }));
@@ -161,11 +171,18 @@ function initAddDialog(topics) {
   const button = document.querySelector('#add-book');
   const dialog = document.querySelector('#add-dialog');
   const form = document.querySelector('#add-form');
+  let douban;
   const coverInput=document.createElement('input');
   if(cloud.personal){
     coverInput.type='file';coverInput.accept='image/*';coverInput.id='new-cover';
     const label=document.createElement('label');label.className='add-field';label.textContent='书籍封面 · 选填';
     label.append(coverInput);form.querySelector('.form-actions').before(label);
+    const panel=document.createElement('div');panel.className='db-panel';label.before(panel);
+    douban=picker(panel);
+    const auto=document.createElement('label');
+    auto.innerHTML='<input type="checkbox" checked id="auto-db"> 用书名查询豆瓣，按 ISBN 补查开放图书馆封面';
+    panel.prepend(auto);
+    form.elements.title.addEventListener('input',()=>{douban.value='';panel.querySelector('section').replaceChildren()});
   }
   const cancel = document.querySelector('#cancel-add');
   const submit = form.querySelector('[type="submit"]');
@@ -193,8 +210,23 @@ function initAddDialog(topics) {
     showMessage(feedback, '');
     submit.disabled = cancel.disabled = true;
     try {
+      let id=parse(douban?.value),notice='';
+      if(douban?.value.trim()&&!id)throw Error('请检查豆瓣链接');
       const image=await photo(coverInput.files?.[0]);
+      if(!id&&document.querySelector('#auto-db')?.checked){
+        showMessage(feedback,'正在匹配豆瓣版本…');
+        const matches=await post('douban',{title:details.title}).catch(()=>[]);
+        id=choose(matches,details.title,details.author);
+        if(!id)notice='未能唯一匹配，请在书中选择豆瓣版本。';
+      }
       const { bookId } = await updateShelf('POST', details);
+      if(id){
+        try{
+          const found=await associate(bookId,id,!image);
+          if(!image&&!found)notice='已关联豆瓣，暂未取得封面。';
+        }catch{notice='豆瓣关联失败，可在书中重试。'}
+      }
+      if(notice)sessionStorage.setItem('shumai.notice',notice);
       if(image){
         try{await upload(bookId,image)}catch{
           alert('书已添加，封面上传失败。可在笔记页重新选择。');
@@ -257,9 +289,25 @@ function displayShelf(initial) {
   search.addEventListener('input', filter);
   filter();
   initAddDialog(books.topics);
+  if(cloud.personal){
+    const bin=document.createElement('details');bin.className='db-box';
+    shelf.append(bin);
+    const draw=()=>{
+      bin.hidden=!books.removed?.length;
+      bin.innerHTML='<summary>已移除 · '+(books.removed?.length||0)+'</summary>';
+      for(const book of books.removed||[]){
+        const restore=document.createElement('button');restore.className='shelf-button';
+        restore.textContent='恢复《'+book.title+'》';
+        restore.onclick=async()=>{try{await post('books/'+book.id+'/restore');location.reload()}catch(e){alert(e.message)}};
+        bin.append(restore);
+      }
+    };
+    draw();window.addEventListener('shumai-pulled',async()=>{books=await loadShelf();draw()});
+  }
   const added = books.wishlist.find(book => book.id === addedId);
   if (added) {
-    showMessage(shelfFeedback, '《' + added.title + '》已加入待读。');
+    showMessage(shelfFeedback, '《' + added.title + '》已加入待读。'+(sessionStorage.getItem('shumai.notice')||''));
+    sessionStorage.removeItem('shumai.notice');
     const url = new URL(location.href);
     url.searchParams.delete('added');
     history.replaceState(null, '', url);

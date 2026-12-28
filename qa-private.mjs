@@ -25,12 +25,24 @@ try{
  }
  const p=await open(1260);
  assert.equal((await fetch(url+'api/shelf')).status,401);
+ await p.route('**/api/douban',route=>route.fulfill({json:[{id:'4913064',title:'QA Notebook',author:'QA',year:'2020'}]}));
  await p.goto(url+'library.html?add=1');
  await p.fill('#book-title','QA Notebook');
  await p.setInputFiles('#new-cover','dist/reading-2026/covers/01.webp');
  await p.click('#add-form [type=submit]');
+ const row=p.locator('li').filter({has:p.locator('.book-entry').filter({hasText:'QA Notebook'})});
+ p.on('dialog',d=>d.accept());
+ await row.locator('.remove-wish').click();
+ await p.getByText('已移除 · 1',{exact:true}).click();
+ assert.equal(await row.count(),0);
+ await p.getByText('恢复《QA Notebook》',{exact:true}).click();
  await p.getByText('QA Notebook',{exact:true}).first().click();
  await p.waitForSelector('.notebook');
+ assert.equal(await p.locator('.db-panel a').getAttribute('href'),'https://book.douban.com/subject/4913064/');
+ await p.locator('.db-box summary').click();
+ await p.locator('.db-box input').fill('https://book.douban.com/subject/27064488/');
+ await p.getByText('保存关联',{exact:true}).click();
+ await p.getByText('已保存',{exact:true}).waitFor();
  const detail=p.url();
  await p.click('#reader-move');await p.waitForFunction(()=>document.querySelector('#reader-status').textContent==='已读');
  await p.locator('#reader-rating button').nth(3).click();
@@ -42,6 +54,7 @@ try{
  await m.goto(detail);await m.waitForSelector('.nb-log audio');
  await m.screenshot({path:'qa/private-mobile.png'});
  assert.equal(await m.innerText('#reader-status'),'已读');
+ assert.equal(await m.locator('.db-panel a').getAttribute('href'),'https://book.douban.com/subject/27064488/');
  assert.equal(await m.innerText('.nb-log p'),'test entry');
  assert(await m.locator('.nb-cover img').evaluate(el=>el.naturalWidth>0));
  assert(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

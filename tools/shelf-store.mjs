@@ -87,10 +87,13 @@ function integrate(state,remote) {
 function compile({ seed, state, guides, reflections }) {
   const shelf = { topics: [...seed.topics, { id: 'other', label: '未分类' }], read: [], wishlist: [] };
   shelf.lastBook=state.sync?.fields?.lastBook?.value;
+  if (state.removed) shelf.removed=[];
   const add = (book, originalStatus) => {
+    if (state.removed?.[book.id]) {shelf.removed.push({id:book.id,title:book.title});return}
     const status = state.statuses[book.id] ?? originalStatus;
     shelf[status].push({
       ...book,
+      ...(state.douban?.[book.id] ? {douban:state.douban[book.id]} : {}),
       topic: book.topic ?? 'other',
       ...(state.covers?.[book.id] ? {cover: state.covers[book.id]} : {}),
       rating: state.ratings[book.id] ?? null,
@@ -148,6 +151,7 @@ export function createShelfStore(dataRoot, file) {
       if (author.length > 100 || /[\r\n]/.test(author)) throw new ShelfError(400, '作者姓名最多 100 个字符。');
       const topic = details.topic ?? 'other';
       return mutate((state, shelf) => {
+        if (shelf.removed?.some(b=>normalizeBookText(b.title)===normalizeBookText(title)))throw new ShelfError(409,'此书已移除，可在书架的「已移除」中恢复。');
         if (!shelf.topics.some(item => item.id === topic)) throw new ShelfError(400, '请选择书架里的主题。');
         const duplicate = [...shelf.read, ...shelf.wishlist].some(book =>
           [book.title, ...(book.aliases ?? [])].some(name => normalizeBookText(name) === normalizeBookText(title)) &&
@@ -159,10 +163,26 @@ export function createShelfStore(dataRoot, file) {
         return id;
       });
     },
+    manage(id, action, value) {
+      return mutate((state,shelf)=>{
+        if(action==='restore'){
+          if(!state.removed?.[id])throw new ShelfError(404,'未找到已移除的书');
+          delete state.removed[id];
+        }else if(action==='remove'){
+          if(!shelf.wishlist.some(b=>b.id===id))throw new ShelfError(409,'仅可移除待读书籍');
+          (state.removed??={})[id]=true;
+        }else{
+          if(![...shelf.read,...shelf.wishlist].some(b=>b.id===id))throw new ShelfError(404,'未找到该书');
+          (state.douban??={})[id]=value;
+        }
+        state.sync.fields.libraryRevision={at:Date.now(),value:randomUUID()};
+      });
+    },
     cover(id, version) {
       return mutate((state, shelf) => {
         if (![...shelf.read, ...shelf.wishlist].some(b=>b.id===id)) throw new ShelfError(404,'找不到这本书。');
         (state.covers ??= {})[id]=version;
+        state.sync.fields.libraryRevision={at:Date.now(),value:randomUUID()};
       });
     },
     move(id, status) {

@@ -113,6 +113,23 @@ async function personal(req,res,path,store,body,json){
     await store.integrate(patch);
     return send({ok:true});
   }
+  if(path==='/api/douban'&&method==='POST'){
+    const {title,id}=await body(req);
+    check((typeof title==='string'&&title.trim()&&title.length<=160)||/^\d{5,12}$/.test(id));
+    try{
+      const q=id?'id='+encodeURIComponent(id):'title='+encodeURIComponent(title);
+      const r=await fetch('http://127.0.0.1:5199/?'+q,{signal:AbortSignal.timeout(11000)});
+      if(r.ok)return send(await r.json());
+    }catch{}
+    return send({error:'暂时无法查询豆瓣，可粘贴链接或稍后再试。'},503);
+  }
+  const edit=/^\/api\/books\/([a-z0-9-]{1,80})\/(remove|restore|douban)$/.exec(path);
+  if(edit&&method==='POST'){
+    const {id}=await body(req);
+    if(edit[2]==='douban')check(typeof id==='string'&&/^\d{5,12}$/.test(id),'豆瓣链接无效');
+    await store.manage(edit[1],edit[2],id);
+    return send({ok:true});
+  }
   const m=/^\/api\/books\/([a-z0-9-]{1,80})\/(cover|notes)(?:\/([a-f0-9-]{36}))?$/.exec(path);
   check(m,'找不到入口',404);
   const [,book,kind,id]=m;

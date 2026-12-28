@@ -1,3 +1,4 @@
+import {picker} from './douban.js';
 const api=(id,path)=>new URL('../api/books/'+encodeURIComponent(id)+'/'+path,import.meta.url);
 export const coverURL=book=>api(book.id,'cover?v='+book.cover).href;
 async function request(url,method='GET',data){
@@ -61,6 +62,7 @@ export function notebook(book,cover){
     $('img').hidden=false;$('img').src=src;
     $('.nb-cover span').textContent='更换封面';
   }
+  $('.nb-cover').dataset.title=book.title;
   paint(book.cover?coverURL(book):cover&&new URL(cover.file,import.meta.url).href);
   $('input').onchange=async e=>{
     const file=e.target.files[0];if(!file)return;
@@ -71,6 +73,8 @@ export function notebook(book,cover){
     }catch(err){tell(err.message)}
     e.target.value='';
   };
+  const panel=document.createElement('div');panel.className='db-panel';
+  $('.nb-banner').after(panel);picker(panel,book,cover);
   const guide=document.querySelector('#guide');
   guide.before(root);
   if(book.hasGuide){
