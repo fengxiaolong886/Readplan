@@ -24,10 +24,15 @@ if(!db.prepare('SELECT 1 FROM shelf WHERE id=1').get()){
   if(!Array.isArray(seed.added)||!seed.statuses||!seed.ratings) throw Error('Invalid initial shelf');
   db.prepare('INSERT INTO shelf VALUES (1,?)').run(JSON.stringify(seed));
 }
-const shelfFile={
-  read(){return JSON.parse(db.prepare('SELECT data FROM shelf WHERE id=1').get().data)},
-  write(data){db.prepare('UPDATE shelf SET data=? WHERE id=1').run(JSON.stringify(data))}
+function profileShelf(id){
+  db.prepare('INSERT OR IGNORE INTO shelf VALUES (?,?)').run(id,JSON.stringify({added:[],statuses:{},ratings:{}}));
+  return {
+  emptyCatalog:id!==1,
+  read(){return JSON.parse(db.prepare('SELECT data FROM shelf WHERE id=?').get(id).data)},
+  write(data){db.prepare('UPDATE shelf SET data=? WHERE id=?').run(JSON.stringify(data),id)}
 };
+}
+const profiles=new Map([['owner',profileShelf(1)],['reader2',profileShelf(2)],['reader3',profileShelf(3)]]);
 const [salt,hash,username]=readFileSync(join(dir,'password.hash'),'utf8').trim().split(':');
 const login=readFileSync(new URL('./tools/login.html',import.meta.url));
 const attempts=new Map();
@@ -132,9 +137,10 @@ async function personal(req,res,path,store,body,json){
   }
   const m=/^\/api\/books\/([a-z0-9-]{1,80})\/(cover|notes)(?:\/([a-f0-9-]{36}))?$/.exec(path);
   check(m,'找不到入口',404);
-  const [,book,kind,id]=m;
+  const [,item,kind,id]=m;
+  const book=req.profile==='owner'?item:req.profile+':'+item;
   const shelf=await store.read();
-  check([...shelf.read,...shelf.wishlist].some(b=>b.id===book),'书目不存在',404);
+  check([...shelf.read,...shelf.wishlist].some(b=>b.id===item),'书目不存在',404);
   if(kind==='cover'){
     if(method==='GET'){
       media(res,db.prepare('SELECT image FROM covers WHERE book=?').get(book)?.image,'image/jpeg');
@@ -146,7 +152,7 @@ async function personal(req,res,path,store,body,json){
     const bytes=Buffer.from(image,'base64');
     check(bytes.length>16 && bytes.readUIntBE(0,3)===0xffd8ff && bytes.readUInt16BE(bytes.length-2)===0xffd9,'请选择有效的封面图');
     db.prepare('INSERT OR REPLACE INTO covers VALUES (?,?)').run(book,bytes);
-    await store.cover(book,now);
+    await store.cover(item,now);
     return send({ok:true});
   }
   if(method==='GET'&&id){
@@ -182,4 +188,4 @@ async function personal(req,res,path,store,body,json){
   db.prepare('INSERT INTO notes VALUES (?,?,?,?,?,?,?)').run(key,book,text,audio?data.mime:null,audio,now,now);
   return send({id:key},201);
 }
-createShumaiServer({shelfFile,personal}).listen(Number(process.env.PORT||5197),'127.0.0.1');
+createShumaiServer({profiles,personal}).listen(Number(process.env.PORT||5197),'127.0.0.1');

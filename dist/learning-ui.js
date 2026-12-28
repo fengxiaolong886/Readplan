@@ -1,3 +1,4 @@
+const profilePrefix=new URL('.',import.meta.url).pathname.match(/\/(reader2|reader3)\/$/)?.[0]||'';
 import {chapterContent} from './chapter-content.js';
 import {readAnswerNote} from './study-reading.js';
 const learning=new Proxy({}, {get:(_,key)=>chapterContent.learning[key]});
@@ -54,7 +55,7 @@ export function bindLearning({openOriginal,onJump}){
  function openCheckpoint(id){
   const check=learning.checkpoints.find(c=>c.id===id);if(!check)return;
   document.querySelector('#learning-title').textContent='试着讲给自己听';document.querySelector('#learning-subtitle').textContent='可以跳过，不自动评分；参考理解帮助你比较思路，不代表唯一答案。';
-  const storageKey=`shumai.answer.${chapterContent.id}.r${chapterContent.revision}.${id}`;
+  const storageKey=`${profilePrefix}shumai.answer.${chapterContent.id}.r${chapterContent.revision}.${id}`;
   content.innerHTML=`<div class="checkpoint-reading"><h3>${esc(check.question)}</h3><label for="learning-answer">用自己的话记两句</label><textarea id="learning-answer" rows="4" placeholder="也可以先想一想，再展开参考理解。"></textarea><small id="learning-note-status">仅保存在当前浏览器，不上传。</small><details id="learning-reference"><summary>展开参考理解与关键点</summary><p>${esc(check.reference)}</p><ul>${check.keyPoints.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>${refsButton(check.refs)}</details><p class="checkpoint-note">能否复述、解释例子并找到原文，比记住措辞更重要。程序不会把你的回答记为“已经读懂”。</p></div>`;
   const answer=document.querySelector('#learning-answer');try{answer.value=readAnswerNote(chapterContent,id);}catch{}
   answer.addEventListener('input',()=>{try{localStorage.setItem(storageKey,answer.value);}catch{document.querySelector('#learning-note-status').textContent='当前浏览器无法保存笔记，请自行保留。';}});

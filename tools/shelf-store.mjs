@@ -114,6 +114,7 @@ export function createShelfStore(dataRoot, file) {
       contentFiles(path.join(dataRoot, 'guides'), '.md'),
       contentFiles(path.join(dataRoot, 'reflections'), '.json'),
     ]);
+    if(file.emptyCatalog){seed.read=[];seed.wishlist=[];}
     return { seed, state, guides, reflections };
   }
 

@@ -4,12 +4,13 @@ import {restoreArchive} from './universe/model.js';
 export const local=true;
 export let connected=false;
 export let personal=false;
-const queueKey='shumai.local.pending.v1';
+const profile=new URL('.',import.meta.url).pathname.match(/\/(reader2|reader3)\/$/)?.[1]||'owner';
+const queueKey='shumai.local.pending.v1'+(profile==='owner'?'':'.'+profile);
 const endpoint=new URL('./api/shelf/sync',import.meta.url);
 const empty=()=>({version:1,fields:{},questions:[]});
 const pending=()=>JSON.parse(localStorage.getItem(queueKey)??'null')??empty();
 let state=empty();
-let running=false;
+let running=false, names;
 const indicator=document.createElement('small');
 indicator.style.cssText='color:var(--accent);white-space:nowrap;font-size:12px';
 indicator.setAttribute('role','status');
@@ -40,8 +41,8 @@ async function refresh(){
     if(!response.ok) throw Error();
     const data=await response.json();
     if(!data.enabled) return;
-    personal=!!data.personal;
-    if(personal && !connected){
+    personal=!!data.personal;names=data.profileNames;
+    if(personal && !connected && profile==='owner'){
       try{
       const cached=JSON.parse(localStorage.getItem('shumai.private.state.v1')||'null')??empty();
       const guest=JSON.parse(localStorage.getItem('shumai.guest.changes.v1')||'{}');
@@ -62,12 +63,12 @@ async function refresh(){
     connected=true;
     indicator.textContent=personal?(indicator.dataset.warning||'私人书房'):data.pending?'本机已保存 · 待同步':'GitHub 已同步';
     indicator.title=personal?'数据保存在私人服务器':data.lastSuccess?'上次同步 '+new Date(data.lastSuccess).toLocaleString():'等待连接 GitHub';
-  } catch {indicator.textContent='待重试 · 请检查登录';}
+  } catch {indicator.hidden=false;indicator.textContent='待重试 · 请检查登录';}
   finally {running=false;}
 }
 await refresh();
 if(connected){
-  const nav=document.querySelector('.atlas-header nav');
+  const nav=document.querySelector('.atlas-header nav') || (personal && document.querySelector('.top-actions'));
   if(nav){
     nav.style.flexWrap='wrap';
     nav.style.rowGap='4px';
@@ -75,7 +76,7 @@ if(connected){
     nav.append(indicator);
     if(personal){
       const home=document.querySelector('#home-wishlist');
-      if(home){
+      if(home && profile==='owner'){
         const control=document.createElement('label');
         control.style.cssText='display:block;color:var(--muted);margin:2rem auto;font-size:14px;width:fit-content;cursor:pointer';
         control.textContent='从旧版书脉导入记录';
@@ -100,7 +101,26 @@ if(connected){
         const r=await fetch(new URL('./api/logout',import.meta.url),{method:'POST'});
         if(r.ok)location.reload();
       };
-      nav.append(logout);
+      const picker=document.createElement('select');
+      picker.setAttribute('aria-label','切换阅读档案');
+      picker.style.cssText='margin-left:auto;border:1px solid #396078;background:#0c2034;color:#afeaff;font:500 14px system-ui;border-radius:16px;padding:5px 7px;max-width:88px;cursor:pointer';
+      ['owner','reader2','reader3'].forEach((id,i)=>picker.add(new Option(names[i],id)));
+      picker.add(new Option('退出登录','logout'));
+      picker.value=profile;
+      picker.onchange=()=>{
+        const next=picker.value;
+        picker.value=profile;
+        if(next==='logout'){logout.click();return}
+        if(next===profile)return;
+        const base=new URL(profile==='owner'?'./':'../',import.meta.url);
+        const dest=new URL(next==='owner'?'./':next+'/',base);
+        if(location.pathname.endsWith('/library.html'))dest.pathname+='library.html';
+        if(location.pathname.endsWith('/universe.html'))dest.pathname+='universe.html';
+        location.assign(dest);
+      };
+      nav.append(picker);
+      indicator.hidden=true;
+
       indicator.className='personal-status';
       nav.style.columnGap='10px';
       const hint=document.querySelector('#research-title + p');
@@ -108,7 +128,7 @@ if(connected){
     }
   }
   const legacy=localStorage.getItem('shumai-universe-v1');
-  if(legacy && !localStorage.getItem('shumai.local.migrated')){
+  if(profile==='owner' && legacy && !localStorage.getItem('shumai.local.migrated')){
     try {
       saveQuestions(restoreArchive(JSON.parse(legacy)));
       localStorage.setItem('shumai.local.migrated','1');

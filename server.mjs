@@ -78,9 +78,12 @@ async function handleShelf(req, res, pathname, store, sync, authenticated) {
   }
 }
 
-export function createShumaiServer({ shelfFile = path.join(project, 'data', 'shelf-state.json'), syncEnabled=false, exchange, personal } = {}) {
-  const store = createShelfStore(path.join(root, 'reading-2026'), shelfFile);
-  const sync=personal ? {schedule(){},stop(){},status:{personal:true}} : syncEnabled?startSync(store,exchange):null;
+export function createShumaiServer({ shelfFile = path.join(project, 'data', 'shelf-state.json'), syncEnabled=false, exchange, personal, profiles } = {}) {
+  const stores=new Map();
+  for(const [name,file] of profiles??[['owner',shelfFile]]){
+    stores.set(name,createShelfStore(path.join(root,'reading-2026'),file));
+  }
+  const sync=personal ? {schedule(){},stop(){},status:{personal:true,profileNames:(process.env.SHUMAI_NAMES||'Owner,Reader 2,Reader 3').split(',')}} : syncEnabled?startSync(stores.get('owner'),exchange):null;
   const server=http.createServer(async (req, res) => {
     let pathname;
     try {
@@ -89,6 +92,10 @@ export function createShumaiServer({ shelfFile = path.join(project, 'data', 'she
       res.writeHead(400).end();
       return;
     }
+    const prefix=profiles && /^\/(reader2|reader3)(?=\/)/.exec(pathname);
+    req.profile=prefix?.[1]??'owner';
+    if(prefix) pathname=pathname.slice(prefix[0].length);
+    const store=stores.get(req.profile);
     if(personal) {
       try { if(await personal(req,res,pathname,store,readJsonBody,sendJson)) return; }
       catch(error) {

@@ -282,7 +282,7 @@ function displayShelf(initial) {
     }, addedId);
     const count = read.length + wishlist.length;
     status.textContent = count ? (query ? '找到 ' + count + ' 本书' : '')
-      : (!query && selectedStatus === 'wishlist' ? '待读清单为空，可点「增加待读」添加书目。' : '没有找到匹配的书名。');
+      : (!query && selectedStatus === 'wishlist' ? '待读清单为空，可点「增加待读」添加书目。' : !query && !books.read.length && !books.wishlist.length ? '书架还是空的，点「增加待读」放入第一本书。' : '没有找到匹配的书名。');
     status.hidden = status.textContent === '';
   };
   search.value = savedSearch;

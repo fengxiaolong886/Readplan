@@ -1,10 +1,11 @@
+const profilePrefix=new URL('.',import.meta.url).pathname.match(/\/(reader2|reader3)\/$/)?.[0]||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const originLabel=origin=>origin==='explicit'?'原文明确说明':'据原文整理的解释';
 export function readAnswerNote(pack,id){
- const key=`shumai.answer.${pack.id}.r${pack.revision}.${id}`;
+ const key=`${profilePrefix}shumai.answer.${pack.id}.r${pack.revision}.${id}`;
  try{
   const value=localStorage.getItem(key);if(value!==null)return value;
-  if(pack.id==='china-spirit-01'&&pack.revision===4)return localStorage.getItem(`shumai.answer.${pack.id}.r3.${id}`)||'';
+  if(pack.id==='china-spirit-01'&&pack.revision===4)return localStorage.getItem(`${profilePrefix}shumai.answer.${pack.id}.r3.${id}`)||'';
  }catch{}
  return '';
 }
@@ -12,7 +13,7 @@ export function createStudyReading(actions){
  const root=document.querySelector('#study-workspace'),mobile=matchMedia('(max-width:720px)');
  let pack=null,scene=null,blocks=[],currentEvidence=null;
  const $=selector=>root.querySelector(selector);
- const noteKey=id=>`shumai.study.${pack.id}.r${pack.revision}.${id}.doubt`;
+ const noteKey=id=>`${profilePrefix}shumai.study.${pack.id}.r${pack.revision}.${id}.doubt`;
  const getDoubt=id=>{try{return localStorage.getItem(noteKey(id))||'';}catch{return '';}};
  function syncSource(){
   const panel=$('#study-source-panel');if(!panel)return;
@@ -80,7 +81,7 @@ export function createStudyReading(actions){
   $('#study-doubt').value=getDoubt(scene.id);$('#study-doubt').oninput=e=>{
    try{localStorage.setItem(noteKey(scene.id),e.target.value);$(`[data-study-scene="${scene.id}"] .study-doubt-mark`).hidden=!e.target.value.trim();$('#study-save-state').textContent=e.target.value.trim()?'已在本机记下，可从上方“有疑问”的内容回来。':'疑问按本段保存在当前浏览器，不上传、不计为掌握。';}catch{$('#study-save-state').textContent='本浏览器无法保存，请自行保留。';}
   };
-  if(checkpoint){$('#study-answer').value=readAnswerNote(pack,checkpoint.id);$('#study-answer').oninput=e=>{try{localStorage.setItem(`shumai.answer.${pack.id}.r${pack.revision}.${checkpoint.id}`,e.target.value);}catch{$('#study-save-state').textContent='本浏览器无法保存，请自行保留回答。';}};}
+  if(checkpoint){$('#study-answer').value=readAnswerNote(pack,checkpoint.id);$('#study-answer').oninput=e=>{try{localStorage.setItem(`${profilePrefix}shumai.answer.${pack.id}.r${pack.revision}.${checkpoint.id}`,e.target.value);}catch{$('#study-save-state').textContent='本浏览器无法保存，请自行保留回答。';}};}
   root.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    if(b.dataset.studyEvidence!==undefined)setSource(scene.evidence[Number(b.dataset.studyEvidence)],{reveal:true});

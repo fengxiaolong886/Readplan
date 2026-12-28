@@ -62,6 +62,24 @@ try{
  assert.equal(result.status(),206);
  const book=(await (await m.request.get(url+'api/shelf')).json()).read.find(x=>x.title==='QA Notebook');
  assert.equal(book.rating,4);
+ const switchTo=async name=>{
+   await m.selectOption('select[aria-label="切换阅读档案"]',name);
+   await m.waitForURL(url+(name==='owner'?'':name+'/')+'library.html');
+   await m.waitForSelector('#add-book:enabled');
+ };
+ await switchTo('reader2');
+ assert.equal(await m.locator('.book-entry').count(),0);
+ await m.screenshot({path:'qa/family-mobile.png'});
+ const second=await m.request.post(url+'reader2/api/shelf',{headers:{Origin:url.slice(0,-1)},data:{title:'Second sample'}});
+ assert.equal(second.status(),201);
+ assert.equal((await m.request.get(url+'reader2/api/books/'+book.id+'/notes')).status(),404);
+ await switchTo('reader3');
+ assert.equal(await m.locator('.book-entry').count(),0);
+ await switchTo('reader2');
+ await m.getByText('Second sample',{exact:true}).waitFor();
+ await switchTo('owner');
+ await m.goto(detail);await m.waitForSelector('.nb-log audio');
+ assert.equal(await m.innerText('.nb-log p'),'test entry');
  await m.locator('.nb-log button').first().click();await m.fill('textarea','Edited');await m.click('.save');
  await m.getByText('Edited',{exact:true}).waitFor();
  m.on('dialog',d=>d.accept());await m.locator('.nb-log button').last().click();
