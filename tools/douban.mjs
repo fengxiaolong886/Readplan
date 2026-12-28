@@ -16,12 +16,29 @@ async function jpeg(response){
   const b=Buffer.from(await response.arrayBuffer());
   if(b.length>1000&&b.length<=1400000&&b.readUIntBE(0,3)===0xffd8ff&&b.readUInt16BE(b.length-2)===0xffd9)return b.toString('base64');
 }
+async function alternate(page){
+  const title=page.match(/property="og:title" content="([^"]+)"/)?.[1];
+  const author=page.match(/property="book:author" content="([^"]+)"/)?.[1];
+  if(!title||!author)return;
+  const clean=s=>s.normalize('NFKC').replace(/\[[^\]]*\]|<[^>]*>/g,'').replace(/[\s\p{P}]/gu,'');
+  const html=await (await get('https://weread.qq.com/web/search/books?keyword='+encodeURIComponent(title),3000)).text();
+  for(const block of html.split('<img src="').slice(1)){
+    const link=block.split('"')[0];
+    if(!/^https:\/\/cdn\.weread\.qq\.com\/weread\/cover\/[\w./-]+\.jpg$/.test(link))continue;
+    const name=block.match(/class="wr_bookList_item_title">([^<]+)/)?.[1];
+    const by=block.match(/class="wr_bookList_item_author">(.+?)<\/p>/)?.[1];
+    if(!name||!by||!clean(author)||clean(by)!==clean(author))continue;
+    if(clean(name.split(/[：:（(【]/)[0])!==clean(title)&&clean(name)!==clean(title))continue;
+    return jpeg(await get(link,2500));
+  }
+}
 async function lookup(q){
   const id=q.get('id');
   if(valid(id)){
     const page=await (await get('https://book.douban.com/subject/'+id+'/')).text();
     const url=page.match(/property="og:image" content="([^"]+)"/)?.[1];
     let image=await cover(url).catch(()=>null);
+    if(!image)image=await alternate(page).catch(()=>null);
     const isbn=page.match(/(?:ISBN[^\n]{0,80}|property="book:isbn" content=")(97[89]\d{10})/)?.[1];
     if(!image&&isbn){
       try{

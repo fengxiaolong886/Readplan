@@ -118,7 +118,7 @@ async function personal(req,res,path,store,body,json){
     check((typeof title==='string'&&title.trim()&&title.length<=160)||/^\d{5,12}$/.test(id));
     try{
       const q=id?'id='+encodeURIComponent(id):'title='+encodeURIComponent(title);
-      const r=await fetch('http://127.0.0.1:5199/?'+q,{signal:AbortSignal.timeout(11000)});
+      const r=await fetch('http://127.0.0.1:5199/?'+q,{signal:AbortSignal.timeout(20000)});
       if(r.ok)return send(await r.json());
     }catch{}
     return send({error:'暂时无法查询豆瓣，可粘贴链接或稍后再试。'},503);

@@ -180,7 +180,7 @@ function initAddDialog(topics) {
     const panel=document.createElement('div');panel.className='db-panel';label.before(panel);
     douban=picker(panel);
     const auto=document.createElement('label');
-    auto.innerHTML='<input type="checkbox" checked id="auto-db"> 用书名查询豆瓣，按 ISBN 补查开放图书馆封面';
+    auto.innerHTML='<input type="checkbox" checked id="auto-db"> 自动匹配豆瓣，缺图时补查微信读书和开放图书馆';
     panel.prepend(auto);
     form.elements.title.addEventListener('input',()=>{douban.value='';panel.querySelector('section').replaceChildren()});
   }
