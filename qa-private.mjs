@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 const dir=mkdtempSync(tmpdir()+'/shumai-test-');
 const url='http://localhost:5198/';
 writeFileSync(dir+'/state.json',JSON.stringify({added:[],statuses:{},ratings:{}}));
-writeFileSync(dir+'/password.hash','test:'+scryptSync('qa','test',64).toString('hex'));
+writeFileSync(dir+'/password.hash','test:'+scryptSync('qa','test',64).toString('hex')+':tester');
 const server=spawn(process.execPath,['private.mjs'],{env:{...process.env,SHUMAI_DATA:dir,SHUMAI_URL:url,PORT:'5198'},stdio:'inherit'});
 const browser=await chromium.launch({channel:'msedge',args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
 try{
@@ -19,7 +19,7 @@ try{
  page.on('pageerror',e=>console.log('ERR',e.message));
  page.on('response',r=>{if(r.status()>=400) console.log(r.status(),r.url())});
  await page.goto(url);
- await page.fill('[type=password]','qa');await page.click('button');
+ await page.fill('[autocomplete=username]','tester');await page.fill('[type=password]','qa');await page.click('button');
  await page.waitForSelector('#home-title');
  return page;
  }

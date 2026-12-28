@@ -28,7 +28,7 @@ const shelfFile={
   read(){return JSON.parse(db.prepare('SELECT data FROM shelf WHERE id=1').get().data)},
   write(data){db.prepare('UPDATE shelf SET data=? WHERE id=1').run(JSON.stringify(data))}
 };
-const [salt,hash]=readFileSync(join(dir,'password.hash'),'utf8').trim().split(':');
+const [salt,hash,username]=readFileSync(join(dir,'password.hash'),'utf8').trim().split(':');
 const login=readFileSync(new URL('./tools/login.html',import.meta.url));
 const attempts=new Map();
 const cookie='; Path='+site.pathname+'; HttpOnly; Secure; SameSite=Strict';
@@ -78,7 +78,7 @@ async function personal(req,res,path,store,body,json){
     check(a.count<8,'请在十分钟后重试',429);
     const data=await body(req);
     attempts.set(ip,a);a.count++;
-    check(typeof data.password==='string' && timingSafeEqual(scryptSync(data.password,salt,64),Buffer.from(hash,'hex')),'密码不正确',401);
+    check(typeof data.password==='string' && timingSafeEqual(scryptSync(data.password,salt,64),Buffer.from(hash,'hex')) && (!username || data.username===username),'用户名或密码不正确',401);
     attempts.delete(ip);
     const sid=randomBytes(32).toString('hex');
     db.prepare('DELETE FROM sessions WHERE expires<=?').run(now);
